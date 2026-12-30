@@ -1,0 +1,9 @@
+.DS_Store
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# Gameplay export for X
+/super-hell-x.mp4

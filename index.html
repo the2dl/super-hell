@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super Hell</title>
+<meta name="claude:search" content="A side-scrolling voxel platform game about incident response. You play Neo or Trinity, an exhausted responder who jumps on bad security ideas, collects logs as evidence, drinks coffee and captures the attacker at the end of each of five levels, finishing with a rogue AI boss. Retro pixel look, server racks in hell, a 1990s IRC client, an underground network, the cloud and production, with chiptune music. A cybersecurity parody of classic 1980s platformers.">
+<meta name="description" content="Your responder has been fighting AI attacks for two months and has slept for some of it. The pager just went off.">
+<link rel="icon" type="image/png" href="favicon.png">
+<!-- Link preview. The image uses the pages.dev address so it works whichever domain is shared. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Super Hell">
+<meta property="og:title" content="Super Hell: a platformer about incident response">
+<meta property="og:description" content="Your responder has been fighting AI attacks for two months and has slept for some of it. The pager just went off.">
+<meta property="og:url" content="https://fyi.sh/">
+<meta property="og:image" content="https://super-hell.pages.dev/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Neo asleep on his feet, surrounded by monsters saying RCE isn't so bad and did you open an exception for that?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bone:#fbe3d6;--ink:#2a0a1e;--blood:#8d1638;--gold:#ffd23f;--mint:#7dffcf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;overflow:hidden;background:#3d0a2b;color:var(--bone);font:400 21px/1.2 "Jersey 10","Courier New",monospace;font-synthesis:none;font-variant-ligatures:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{touch-action:manipulation}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+#flash{position:fixed;inset:0;opacity:0;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;background:#12041a;opacity:0;transition:opacity 1.6s;pointer-events:none}
+body.sleep::after{opacity:.55}
+button{font:inherit;color:var(--ink);background:var(--gold);border:0;min-height:48px;padding:8px 22px;font-size:26px;cursor:pointer;box-shadow:inset -4px -4px 0 #c97a12,inset 4px 4px 0 #fff0a8}
+button:hover{background:#ffe27a}button:active{box-shadow:inset 4px 4px 0 #c97a12}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}button:disabled{opacity:.6;cursor:wait}
+
+#hud{position:fixed;inset:0 0 auto;display:flex;align-items:center;gap:clamp(14px,2vw,36px);padding:max(14px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) 20px max(3vw,env(safe-area-inset-left));font-size:20px;line-height:1;text-shadow:2px 2px var(--ink);visibility:hidden;background:linear-gradient(#190619f5,#19061999 68%,transparent)}
+.playing #hud,.playing #siem{visibility:visible}
+#hud b{display:block;color:white;font-weight:400;font-size:30px}
+#face{width:52px;height:52px;background:var(--blood);box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--bone);overflow:hidden;flex:none}
+#face canvas{display:none;width:100%!important;height:100%!important}#face canvas.on{display:block}
+#reserve{display:flex;align-items:center;gap:6px}#reserve canvas{order:-1;width:26px!important;height:26px!important}
+#hud #h-lives{display:inline}#hud .low b{color:var(--gold)}
+#signal{width:180px;color:var(--mint)}#signal b{float:right;font-size:20px}
+#meter{display:block;clear:both;height:14px;margin-top:7px;background:repeating-linear-gradient(90deg,transparent 0 calc(100% / 15 - 2px),#21091b 0 calc(100% / 15)),linear-gradient(90deg,var(--mint) var(--fill,0%),#66334e 0);outline:3px solid #21091b}
+#hud .world{margin-left:auto}#hud nav{display:flex;gap:6px}
+#hud button,.tools button{font-size:20px;min-height:44px;padding:4px 14px;background:#20091de8;color:var(--bone);box-shadow:inset 0 0 0 2px #ffd9cf55}
+#hud button:hover,.tools button:hover{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+#buffs{position:fixed;top:76px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}
+#buffs span{background:var(--ink);padding:5px 10px 9px;position:relative;font-size:20px;white-space:nowrap}
+#buffs i{position:absolute;left:0;bottom:0;height:4px;background:var(--mint)}
+#siem{position:fixed;left:0;right:0;bottom:0;padding:8px clamp(12px,2.5vw,32px) 10px;height:104px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#1b0615d9;font:19px/18px VT323,"Courier New",monospace;color:#d8b9b4;visibility:hidden;pointer-events:none}
+#siem div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+#siem time{color:#b98a92}#siem b{color:var(--mint);font-weight:400}
+#siem .bad{color:#ff9a8f}#siem .bad b{color:#ff9a8f}#siem .good{color:var(--gold)}#siem .good b{color:var(--gold)}
+#siem div:last-child{color:#fff}
+
+#boss{position:fixed;top:112px;left:50%;transform:translateX(-50%);width:min(460px,80vw);text-align:center;font-size:24px;text-shadow:2px 2px 0 var(--ink);pointer-events:none}
+#boss span{display:block;height:16px;background:var(--ink);padding:3px;margin-top:4px}#boss i{display:block;height:100%;background:#ff3ea5;transition:width .25s}
+#card{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:var(--ink);opacity:0;pointer-events:none;font-size:22px;padding:0 16px}
+#card b{font-weight:400;color:var(--gold);font-size:26px}#card strong{font-weight:400;font-size:clamp(51px,10.4vw,120px);line-height:.85;color:#fff;margin:6px 16px 14px}
+#card.go{animation:card 1.5s steps(24)}@keyframes card{0%,62%{opacity:1}100%{opacity:0}}
+#toast{position:fixed;left:0;right:0;top:20vh;padding:12px 14px 15px;text-align:center;background:#1b0615e0;opacity:0;pointer-events:none;font-size:clamp(18px,2.04vw,24px)}
+#toast strong{display:block;font-weight:400;font-size:clamp(36px,5.95vw,71px);line-height:.9;color:var(--gold)}
+#toast.go{animation:card 2.4s linear}
+#ircbar{display:none;position:fixed;left:0;right:0;bottom:104px;height:24px;padding:0 clamp(12px,2.5vw,32px);background:#1414b4;color:#55ffff;font:21px/24px VT323,monospace;white-space:nowrap;overflow:hidden;pointer-events:none}
+#ircbar b{color:#fff;font-weight:400}#ircbar em{color:#ff6cff;font-style:normal}
+.playing.irssi #ircbar{display:block}.irssi #hud{background:#04040acc}.irssi #siem{background:#04040aee;color:#b8b8c8}
+/* Death: colour drains out of the game, then the verdict lands. */
+#view{transition:filter .9s}.owned #view{filter:grayscale(.85) brightness(.6) contrast(1.15)}
+.owned #hud,.owned #buffs,.owned #boss{opacity:.25}
+#owned{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;visibility:hidden;pointer-events:none;background:linear-gradient(transparent 18%,#000a 36%,#000a 68%,transparent 86%);padding:0 16px}
+.owned #owned{visibility:visible}
+#owned strong{position:relative;font-weight:400;font-size:clamp(84px,21vw,273px);line-height:.72;color:#e8182c;text-shadow:0 .03em 0 #6d0815}
+.owned #owned strong{animation:slam .42s cubic-bezier(.2,1.6,.4,1) both,drift 3s .42s linear both}
+#owned strong::before,#owned strong::after{content:attr(data-t);position:absolute;inset:0;text-shadow:none;opacity:0}
+#owned strong::before{color:#3fdcc9;clip-path:inset(18% 0 58% 0)}#owned strong::after{color:#ffd23f;clip-path:inset(56% 0 24% 0)}
+.owned #owned strong::before{animation:tear .5s .35s steps(1) 3}.owned #owned strong::after{animation:tear .5s .42s steps(1) 3 reverse}
+#owned p{margin:0;opacity:0;font-size:clamp(18px,2.21vw,27px);line-height:1.1;color:#fff}#owned #own-why{margin-top:clamp(20px,4vw,48px)}#owned #own-rca{color:#ff9a8f}#owned #own-left{color:var(--gold);margin-top:14px}
+.owned #owned p{animation:line .25s .75s both}.owned #owned #own-rca{animation-delay:1.15s}.owned #owned #own-left{animation-delay:1.6s}
+@keyframes slam{from{transform:scale(3.2);opacity:0}to{transform:none;opacity:1}}@keyframes drift{to{transform:scale(1.06)}}
+@keyframes tear{0%{opacity:.9;transform:translateX(-3%)}25%{opacity:.9;transform:translateX(4%)}50%{opacity:0}75%{opacity:.8;transform:translateX(-1.5%)}100%{opacity:0}}@keyframes line{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.owned #owned strong,.owned #owned strong::before,.owned #owned strong::after{animation:none}}
+.starts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}.card .starts{justify-content:flex-start}
+#againBtn,#overAgain,[data-quit],.secondary{background:var(--bone);box-shadow:inset -4px -4px 0 #a37f88,inset 4px 4px 0 #fff;padding:8px 14px}
+.screen{position:fixed;inset:0;overflow:auto;display:grid}
+#title{display:block;background:linear-gradient(#29051ebd,transparent 52%,transparent 76%,#160413 100%)}
+#title header{padding:5vh 4vw 0;text-align:center}
+h1{margin:0;font-size:min(19vw,25vh,240px);line-height:.72;font-weight:400;color:var(--gold);text-shadow:0 .035em 0 #ff8a1f,0 .07em 0 #e8323c,0 .105em 0 var(--blood),0 .14em 0 var(--ink)}
+#title header p{margin:5vh auto 2vh;font-size:clamp(21px,3vh,29px);line-height:1.05;max-width:31em;text-wrap:balance;text-shadow:2px 2px var(--ink);color:#fff}
+#go{min-width:220px;font-size:32px;padding:9px 28px;outline:4px solid var(--ink);filter:drop-shadow(0 5px var(--ink))}
+#go:enabled:before{content:"";display:inline-block;margin-right:14px;border:8px solid transparent;border-left:12px solid var(--ink);border-right:0}
+#go:focus-visible{outline-color:var(--mint)}
+.tools{position:absolute;bottom:max(4vh,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;align-items:center;gap:12px}
+.tools button{display:flex;align-items:center;gap:10px;font-size:24px;padding:8px 20px}
+.tools canvas{width:24px!important;height:24px!important}
+#players{display:flex;gap:4px}
+#players button[aria-pressed=true]{background:var(--mint);color:var(--ink);box-shadow:inset 0 -4px #1d8f78}
+@media(max-width:540px){#players{justify-content:center;width:100%}}
+#h-best{color:var(--gold);text-shadow:2px 2px var(--ink)}#h-best:empty{display:none}
+dialog{padding:0;border:4px solid var(--bone);box-shadow:0 0 0 5px var(--ink);width:min(1080px,92vw);max-height:88dvh;background:#260b20;color:var(--bone);overscroll-behavior:contain}
+dialog::backdrop{background:#130312d9}
+dialog header,.case{display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog header{position:sticky;top:0;padding:10px 20px;background:#49132f;border-bottom:3px solid #741e3a}
+dialog h2{margin:0;font-size:34px}dialog header button{font-size:22px;min-height:44px}
+#guide article,#history{padding:20px}
+#guide h3{color:var(--mint);font-size:26px;font-weight:400;margin:20px 0 10px}
+#guide p{margin-top:0}
+.launch,#levels{display:flex;align-items:center;justify-content:center;gap:8px}
+.launch{gap:16px}
+#levels button{padding:4px 12px;min-width:44px;min-height:44px;font-size:23px;color:var(--ink);background:var(--bone);box-shadow:inset -3px -3px #b49094,inset 3px 3px #fff,0 3px var(--ink)}
+#levels button:hover,#levels button:focus-visible{background:var(--gold)}
+@media(max-width:580px) and (orientation:portrait){
+  .launch{flex-direction:column;gap:20px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #title .launch{margin-top:6vh}
+}
+#history{font:22px/1.15 VT323,monospace;overflow-wrap:anywhere}#history div{margin-bottom:8px}#history b{color:var(--mint)}#history time{color:#ca95a3}
+.keys{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0 auto 14px;font-size:21px}
+kbd{font:inherit;background:var(--bone);color:var(--ink);padding:1px 8px;margin-right:4px;box-shadow:0 3px 0 #a37f88}
+h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
+.roster{list-style:none;margin:0 auto 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px}
+.roster:last-child{margin-bottom:0}
+.roster li{display:flex;gap:10px;align-items:center}.roster span{flex:none;height:44px}canvas{image-rendering:pixelated}
+.roster b{color:#fff;font-weight:400;font-size:22px;line-height:1}.roster p{margin:0;font:19px/17px VT323,monospace;color:#e6c6bf}
+.roster i{display:flex;gap:3px;margin-top:4px}.roster u{width:14px;height:5px;background:#5e2440}.roster u.on{background:#ff5a4a}
+
+.panel{place-content:safe center;padding:16px;background:#2a0a1ebf}
+.card{width:min(620px,calc(100vw - 48px));background:var(--bone);color:var(--ink);padding:clamp(18px,4vw,34px);box-shadow:0 0 0 6px var(--ink),0 0 0 12px var(--blood)}
+.card h2{font-size:clamp(34px,6vw,46px);line-height:.95;color:var(--blood);margin:0 0 10px}
+.card p{margin:0 0 14px}.card dl{display:grid;grid-template-columns:1fr auto;gap:5px 16px;margin:0 0 16px;font:22px/22px VT323,monospace}
+.card dd{margin:0;text-align:right}.card .total{font-size:30px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;border-top:4px solid var(--ink);padding-top:10px}
+.card .keys{margin:0 0 18px}.card kbd{background:var(--ink);color:var(--bone);box-shadow:none}
+
+/* Touch: a joystick that appears under the left thumb, and the whole right side jumps. */
+#pad{display:none}
+.touch.playing #pad{display:block}
+@media(hover:none) and (pointer:coarse){.playing #pad{display:block}}
+#stickZone,#jumpZone{position:fixed;bottom:0;top:32%;touch-action:none;-webkit-tap-highlight-color:transparent}
+#stickZone{left:0;width:50%}#jumpZone{right:0;width:50%}
+#stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;left:calc(92px + env(safe-area-inset-left,0px));top:calc(100% - 88px - env(safe-area-inset-bottom,0px));border-radius:50%;background:#1b061566;border:4px solid #fbe3d688;opacity:.6;pointer-events:none}
+#stick.on{opacity:1;border-color:var(--bone)}#stick.run{border-color:var(--gold)}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--bone);box-shadow:inset -5px -5px 0 #a37f88}
+#stick.run i{background:var(--gold);box-shadow:inset -5px -5px 0 #c97a12}
+#jumpZone button{position:absolute;border-radius:50%;padding:0;min-height:0;opacity:.8;pointer-events:none;touch-action:none}
+#tJump{width:104px;height:104px;right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));font-size:30px}
+#tThrow{display:none;width:78px;height:78px;right:calc(134px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:23px;background:var(--mint);box-shadow:inset -4px -4px 0 #1d8f78,inset 4px 4px 0 #dffff4}
+.armed #jumpZone #tThrow{display:block;pointer-events:auto}#jumpZone button.on{opacity:1;transform:scale(.93)}
+.touch #siem{bottom:calc(196px + env(safe-area-inset-bottom,0px));height:62px}.touch #ircbar{bottom:calc(258px + env(safe-area-inset-bottom,0px))}
+.touch .keys.desk,body:not(.touch) .keys.thumb,body:not(.touch) #full{display:none}
+@media(orientation:landscape) and (max-height:520px){
+.touch #siem{bottom:0;height:46px;padding:4px 10px 5px;font-size:17px}
+.touch #ircbar{bottom:46px;padding:0 10px}
+#title header p{display:none}
+#go{font-size:24px;padding:5px 14px;min-height:42px;min-width:180px}
+.tools{bottom:2vh;gap:8px}.tools button{font-size:19px;padding:4px 10px}
+#buffs{top:58px}#boss{top:58px;font-size:20px}#toast{top:16vh;padding:8px}
+.panel{padding:8px}.card{padding:14px 20px;width:min(640px,calc(100vw - 60px))}.card h2{font-size:30px;margin-bottom:4px}.card p{margin-bottom:8px;font-size:19px}.card dl{grid-template-columns:1fr auto 1fr auto;font-size:19px;line-height:19px;margin-bottom:8px}.card .total{padding-top:5px;font-size:25px}
+#owned strong{font-size:min(21vw,41vh)}#owned #own-why{margin-top:16px}}
+@media(max-width:600px){
+.roster{grid-template-columns:1fr 1fr;gap:10px}.roster b{font-size:20px}.tools{flex-wrap:wrap;gap:6px;bottom:max(3vh,env(safe-area-inset-bottom))}
+.tools button{padding:6px 10px;font-size:20px;gap:6px}
+#h-best{width:100%;text-align:center}
+#title header{padding-top:7vh}h1{font-size:21vw}
+#title header p{max-width:18em;margin:5vh auto 3vh}
+#guide article,#history{padding:14px}.card{padding:16px}
+}
+@media(max-width:1000px),(max-height:520px){
+#hud{font-size:16px;gap:12px;padding:9px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}
+#hud b{font-size:23px}#hud #face{width:38px;height:38px}#signal{width:135px}#signal b{font-size:16px}
+#meter{height:10px;margin-top:5px}#hud button{padding:4px 9px;font-size:17px}
+#reserve canvas{width:20px!important;height:20px!important}
+}
+@media(max-width:760px){#hud .wide,#hud .score{display:none}#hud #h-slaBox{margin-left:auto}#hud{gap:9px}#signal{width:110px}}
+@media(max-width:540px){
+#hud{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+#hud .score{display:block}#signal{grid-row:2;grid-column:1/4;width:auto}#hud nav{grid-row:2;grid-column:4}#hud .score{text-align:center}
+#buffs{top:112px;flex-wrap:wrap;justify-content:center;width:100%}#buffs span{font-size:16px}#boss{top:151px}
+#stick{left:72px;width:108px;height:108px;margin:-54px}
+#tJump{width:86px;height:86px;right:14px}#tThrow{width:64px;height:64px;right:104px;font-size:19px}
+}
+@media(max-width:600px) and (max-height:720px){
+#title header{padding-top:4vh}#title header p{margin:4vh auto 2vh}
+.tools{bottom:1vh}.tools canvas{display:none}
+}
+@media(max-width:380px){.roster{grid-template-columns:1fr}.tools canvas{display:none}}
+@media(max-height:520px) and (orientation:landscape){
+#title header{padding-top:4vh}h1{font-size:25vh}
+#hud{padding-block:4px 8px}#hud #face{width:34px;height:34px}
+#buffs span{font-size:16px}#boss{top:84px}
+.touch #stick{width:94px;height:94px;margin:-47px;top:calc(100% - 55px);left:calc(64px + env(safe-area-inset-left))}
+.touch #tJump{width:78px;height:78px;bottom:10px;right:calc(16px + env(safe-area-inset-right))}
+.touch #tThrow{width:64px;height:64px;bottom:8px;right:calc(102px + env(safe-area-inset-right))}
+.touch #siem,.touch #ircbar{left:calc(122px + env(safe-area-inset-left));right:calc(174px + env(safe-area-inset-right))}
+}
+.touch #siem div:not(:last-child),.touch #siem time{display:none}
+.touch #siem div:last-child{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.case{margin-bottom:16px;font:22px VT323,monospace;color:var(--blood)}
+.case strong{transform:rotate(-4deg);border:3px solid;padding:2px 7px;color:#106451;letter-spacing:1px}
+.card .starts button{font-size:22px;padding:6px 14px}
+#pause .starts{display:grid;grid-template-columns:repeat(2,1fr)}
+@media(max-width:600px){
+  .card .starts button{font-size:20px;padding:6px 8px}
+  #report .case{margin-bottom:10px;font-size:19px}
+  #report h2{font-size:29px}
+  #report p{font-size:19px;margin-bottom:10px}
+  #report dl{font-size:18px;line-height:19px;gap:4px 8px;margin-bottom:10px}
+  #report .total{font-size:22px;padding-top:6px}
+  #report .starts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #nextBtn{grid-column:1/-1}
+  #report .starts button{font-size:18px;padding:4px}
+}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Super Hell game view"></canvas>
+<div id="flash"></div>
+<div id="hud">
+  <span id="face" aria-hidden="true"></span>
+  <div>Backups<span id="reserve" data-i="backup"><b id="h-lives"></b></span></div>
+  <div id="signal" title="Every 15 logs fires a detection"><b id="h-logs"></b>Detection<span id="meter"></span></div>
+  <div class="score">Score<b id="h-score"></b></div>
+  <div class="world wide">World<b id="h-world"></b></div><div id="h-slaBox">SLA<b id="h-sla"></b></div>
+  <nav><button id="mute" aria-pressed="false">Sound on</button><button id="pauseBtn">Pause</button></nav>
+</div>
+<div id="buffs"></div>
+<div id="boss" hidden>Context window<span><i id="bossBar"></i></span></div>
+<div id="card" aria-hidden="true"><b id="c-id"></b><strong id="c-name"></strong><span id="c-blurb"></span></div>
+<div id="toast" aria-hidden="true"><strong id="t-name"></strong><span id="t-sub"></span></div>
+<div id="ircbar" aria-hidden="true">[<b id="irc-t">03:14</b>] [<b id="nick">neo</b>(+i)] [2:<b>HELLnet/#hell</b>(+nt)] [Act: <em>3</em>,<b>5</b>] [Lag: 61 days]</div>
+<div id="owned" role="status"><strong data-t="OWNED">OWNED</strong><p id="own-why"></p><p id="own-rca"></p><p id="own-left"></p></div>
+<div id="siem" aria-hidden="true"></div>
+<div id="pad"><div id="stickZone" aria-label="Move: drag left or right, down for tunnels"><div id="stick"><i></i></div></div><div id="jumpZone"><button id="tThrow" tabindex="-1">Throw</button><button id="tJump" tabindex="-1">Jump</button></div></div>
+
+<section id="title" class="screen">
+  <header>
+    <h1>Super Hell</h1>
+    <p><span id="responder">neo</span> has been fighting AI attacks for two months and has slept for some of it. The pager just went off.</p>
+    <div class="launch">
+      <button id="go" data-start="0" disabled>Waking up...</button>
+      <nav id="levels" aria-label="Jump to a later level"></nav>
+    </div>
+  </header>
+  <nav class="tools">
+    <div id="players" role="group" aria-label="Choose your responder">
+      <button data-player="neo" aria-pressed="true"><span data-i="neoAwake"></span>Neo</button>
+      <button data-player="trinity" aria-pressed="false"><span data-i="trinityAwake"></span>Trinity</button>
+    </div>
+    <button data-open="guide"><span data-i="coffee"></span>Field guide</button>
+    <button id="full" hidden>Full screen</button><span id="h-best"></span>
+  </nav>
+</section>
+<dialog id="events" aria-labelledby="eventTitle"><header><h2 id="eventTitle">Event history</h2><button data-close>Back</button></header><div id="history"></div></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <header><h2 id="guideTitle">Field guide</h2><button data-close>Back</button></header>
+  <article>
+    <p>Catch the attacker before the SLA runs out. Stomp threats and gather logs along the way. Collect 15 logs to fire a detection and contain nearby vulnerable enemies.</p>
+    <h3>Controls</h3>
+    <div class="keys thumb"><span><kbd>Left thumb</kbd>drag to walk, further to run, down for tunnels</span><span><kbd>Right thumb</kbd>tap to jump, hold for higher</span><span><kbd>Throw</kbd>shows up once you grab EDR</span><span>Turn your phone sideways for a wider view</span></div>
+    <div class="keys desk"><span><kbd>Arrows</kbd>or<kbd style="margin-left:6px">WASD</kbd>move</span><span><kbd>Space</kbd>jump, hold for higher</span><span><kbd>Shift</kbd>run</span><span><kbd>X</kbd>run, throw EDR</span><span><kbd>Down</kbd>enter tunnel</span><span><kbd>M</kbd>mute</span><span><kbd>P</kbd>pause</span></div>
+    <h3>Threat intelligence</h3><ul id="foes" class="roster"></ul>
+    <h3>Compensating controls</h3><ul id="loot" class="roster"></ul>
+  </article>
+</dialog>
+<section id="pause" class="screen panel" hidden><div class="card"><h2>Pager acknowledged</h2><p>The incident is paused. The attackers are not, usually, but this is a video game.</p><div class="keys desk"><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>X</kbd>throw EDR</span><span><kbd>Down</kbd>tunnel</span></div><div class="starts"><button id="resume">Back on shift</button><button class="secondary" data-open="guide">Field guide</button><button class="secondary" data-open="events">Event history</button><button data-quit>Main screen</button></div></div></section>
+<section id="report" class="screen panel" hidden><div class="card"><div class="case"><span id="caseId"></span><strong>RESOLVED</strong></div><h2 id="r-conf"></h2><p id="r-note"></p><dl id="r-list"></dl><p class="total"><span>Score <span id="r-score"></span></span><span id="r-best"></span></p><p id="r-next"></p><div class="starts"><button id="nextBtn" data-start="next"></button><button id="againBtn" data-start="same">Reopen the incident</button><button data-quit>Main screen</button></div></div></section>
+<section id="over" class="screen panel" hidden><div class="card"><h2>No backups left</h2><p>The incident has been escalated to someone who was already asleep. The postmortem will say "human error".</p><p class="total"><span>Score <span id="o-score"></span></span></p><div class="starts"><button id="snapBtn" data-start="snap">Restore from tape</button><button id="overAgain" data-start="same" hidden>Start the level over</button><button data-quit>Main screen</button></div></div></section>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/level.js"></script>
+<script>if(!window.THREE)document.getElementById('go').textContent='Could not load the 3D engine';</script>
+<script src="js/game.js"></script>
+<script>
+// If a script is missing or stale in this browser's cache, fetch fresh copies and reload, once.
+{
+  const mem = { get() { try { return sessionStorage.getItem('superhell.retry'); } catch { return '1'; } }, set(v) { try { v ? sessionStorage.setItem('superhell.retry', v) : sessionStorage.removeItem('superhell.retry'); } catch {} } };
+  if (window.superHell) mem.set('');
+  else if (!mem.get() && location.protocol !== 'file:') { mem.set('1'); Promise.all([...document.scripts].filter(s => s.src).map(s => fetch(s.src, { cache: 'reload' }))).catch(() => {}).then(() => setTimeout(() => location.reload(), 1200)); }
+  else document.getElementById('go').textContent = 'Could not start. Try reloading';
+}
+</script>
+</body>
+</html>
