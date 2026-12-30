@@ -779,7 +779,25 @@ $('jumpZone').addEventListener('pointerdown', e => { e.preventDefault(); if (e.t
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('jumpZone').addEventListener(ev, e => { if (jumps.delete(e.pointerId) && !jumps.size) { keys.j = 0; $('tJump').classList.remove('on'); } });
 $('pad').addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(true); }, true);
-if (document.fullscreenEnabled) { $('full').hidden = false; $('full').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } } catch {} }; }
+if (document.fullscreenEnabled) {
+  const buttons = document.querySelectorAll('[data-fullscreen]');
+  function syncFullscreen() {
+    for (const button of buttons) button.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  }
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) return await document.exitFullscreen();
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation?.lock?.('landscape');
+    } catch { /* The browser may refuse fullscreen or orientation locking. */ }
+  }
+  for (const button of buttons) {
+    button.hidden = false;
+    button.onclick = toggleFullscreen;
+  }
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  syncFullscreen();
+}
 function dropInput() { held.clear(); stickEnd(); jumps.clear(); $('tJump').classList.remove('on'); for (const k in keys) keys[k] = 0; }
 function toggleMute() { Sound.mute(!Sound.muted); $('mute').textContent = Sound.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', Sound.muted); }
 $('mute').onclick = e => { toggleMute(); e.currentTarget.blur(); }; $('pauseBtn').onclick = e => { e.currentTarget.blur(); pause(true); }; $('resume').onclick = () => pause(false);

@@ -149,7 +149,7 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
 #tThrow{display:none;width:78px;height:78px;right:calc(134px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:23px;background:var(--mint);box-shadow:inset -4px -4px 0 #1d8f78,inset 4px 4px 0 #dffff4}
 .armed #jumpZone #tThrow{display:block;pointer-events:auto}#jumpZone button.on{opacity:1;transform:scale(.93)}
 .touch #siem{bottom:calc(196px + env(safe-area-inset-bottom,0px));height:62px}.touch #ircbar{bottom:calc(258px + env(safe-area-inset-bottom,0px))}
-.touch .keys.desk,body:not(.touch) .keys.thumb,body:not(.touch) #full{display:none}
+.touch .keys.desk,body:not(.touch) .keys.thumb,body:not(.touch) [data-fullscreen]{display:none}
 @media(orientation:landscape) and (max-height:520px){
 .touch #siem{bottom:0;height:46px;padding:4px 10px 5px;font-size:17px}
 .touch #ircbar{bottom:46px;padding:0 10px}
@@ -201,6 +201,7 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
 .case strong{transform:rotate(-4deg);border:3px solid;padding:2px 7px;color:#106451;letter-spacing:1px}
 .card .starts button{font-size:22px;padding:6px 14px}
 #pause .starts{display:grid;grid-template-columns:repeat(2,1fr)}
+.touch #pause [data-fullscreen]:not([hidden]) ~ [data-quit]{grid-column:1/-1}
 @media(max-width:600px){
   .card .starts button{font-size:20px;padding:6px 8px}
   #report .case{margin-bottom:10px;font-size:19px}
@@ -249,7 +250,7 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
       <button data-player="trinity" aria-pressed="false"><span data-i="trinityAwake"></span>Trinity</button>
     </div>
     <button data-open="guide"><span data-i="coffee"></span>Field guide</button>
-    <button id="full" hidden>Full screen</button><span id="h-best"></span>
+    <button id="full" data-fullscreen hidden>Full screen</button><span id="h-best"></span>
   </nav>
 </section>
 <dialog id="events" aria-labelledby="eventTitle"><header><h2 id="eventTitle">Event history</h2><button data-close>Back</button></header><div id="history"></div></dialog>
@@ -264,7 +265,7 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
     <h3>Compensating controls</h3><ul id="loot" class="roster"></ul>
   </article>
 </dialog>
-<section id="pause" class="screen panel" hidden><div class="card"><h2>Pager acknowledged</h2><p>The incident is paused. The attackers are not, usually, but this is a video game.</p><div class="keys desk"><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>X</kbd>throw EDR</span><span><kbd>Down</kbd>tunnel</span></div><div class="starts"><button id="resume">Back on shift</button><button class="secondary" data-open="guide">Field guide</button><button class="secondary" data-open="events">Event history</button><button data-quit>Main screen</button></div></div></section>
+<section id="pause" class="screen panel" hidden><div class="card"><h2>Pager acknowledged</h2><p>The incident is paused. The attackers are not, usually, but this is a video game.</p><div class="keys desk"><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>X</kbd>throw EDR</span><span><kbd>Down</kbd>tunnel</span></div><div class="starts"><button id="resume">Back on shift</button><button class="secondary" data-fullscreen hidden>Full screen</button><button class="secondary" data-open="guide">Field guide</button><button class="secondary" data-open="events">Event history</button><button data-quit>Main screen</button></div></div></section>
 <section id="report" class="screen panel" hidden><div class="card"><div class="case"><span id="caseId"></span><strong>RESOLVED</strong></div><h2 id="r-conf"></h2><p id="r-note"></p><dl id="r-list"></dl><p class="total"><span>Score <span id="r-score"></span></span><span id="r-best"></span></p><p id="r-next"></p><div class="starts"><button id="nextBtn" data-start="next"></button><button id="againBtn" data-start="same">Reopen the incident</button><button data-quit>Main screen</button></div></div></section>
 <section id="over" class="screen panel" hidden><div class="card"><h2>No backups left</h2><p>The incident has been escalated to someone who was already asleep. The postmortem will say "human error".</p><p class="total"><span>Score <span id="o-score"></span></span></p><div class="starts"><button id="snapBtn" data-start="snap">Restore from tape</button><button id="overAgain" data-start="same" hidden>Start the level over</button><button data-quit>Main screen</button></div></div></section>
 
