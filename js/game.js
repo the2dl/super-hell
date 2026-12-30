@@ -393,8 +393,17 @@ function die(why) {
   Sound.music(null); Sound.fx('owned'); flash('#e8323c'); siem('neo', why, 'bad'); burst(neo.x, neo.y + .7, [0xe8323c, 0x4f86ad, 0xe9bd9c], 26, 10, .15, false);
   $('own-why').textContent = why; $('own-rca').textContent = personalize(pick(CAUSE)); $('own-left').textContent = S.lives === 1 ? 'Restoring from the last backup' : S.lives > 0 ? `Restoring from backup. ${S.lives} left` : 'No backups left'; document.body.classList.add('owned'); buzz(90);
 }
+function resetSpot(f) {
+  f.st = 0;
+  f.vy = 0;
+  f.gone = false;
+  f.y = f.py = f.y0;
+  f.ddy = 0;
+  f.m.position.set(f.x, f.y, 0);
+}
 function respawn() {
-  document.body.classList.remove('owned'); for (const f of L.lifts) if (f.spot) { f.st = 0; f.vy = 0; f.y = f.y0; }
+  document.body.classList.remove('owned');
+  for (const f of L.lifts) if (f.spot) resetSpot(f);
   if (boss && !boss.dead) Object.assign(boss, { hp: boss.max, awake: false, x: L.boss.to - 3.5, y: 2, vy: 0, inv: 0 }); for (const x of shots) worldG.remove(x.m); shots = [];
   for (const b of L.blocks) if (['power', 'coffee'].includes(b.has) && b.used) { b.used = false; b.n = b.n0; b.m.material = mats[b.kind]; }
   for (const i of items) worldG.remove(i.m); items = []; S.time = Math.max(S.time, 200); S.mode = 'play'; placeNeo(S.check ? L.CHECK + .5 : 5, 2); spawnFoes(); camX = neo.x + 4; tuneMusic();
@@ -415,7 +424,20 @@ function stepNeo(dt) {
   if (n.on) { n.x += n.on.ddx; if (n.vy <= 0) n.y = n.on.y; if (at(n.x + n.w / 2 * Math.sign(n.on.ddx), n.y + .3)) n.x -= n.on.ddx; }
   const feet = n.y, r = move(n, dt); if (r.wall) n.vx = 0;
   const was = n.on; n.on = null;
-  if (n.vy <= 0 && !r.floor) for (const f of L.lifts) if (!f.gone && n.x + n.w / 2 > f.x && n.x - n.w / 2 < f.x + f.w && feet >= f.y - f.ddy - .12 && n.y <= f.y + .02) { n.y = f.y; n.vy = 0; n.on = f; if (f.spot && !f.st) { f.st = .001; if (was !== f) Sound.fx('crumble'); } }
+  if (n.vy <= 0 && !r.floor) {
+    // The jumping pose extends the shoes beyond the body, especially after coffee.
+    const reach = n.w / 2 + (n.big ? .16 : .08);
+    for (const f of L.lifts) {
+      if (f.gone || n.x + reach < f.x || n.x - reach > f.x + f.w) continue;
+      if (feet < f.y - f.ddy - .12 || n.y > f.y + .02) continue;
+      n.y = f.y; n.vy = 0; n.on = f;
+      if (f.spot && !f.st) {
+        f.st = .001;
+        if (was !== f) Sound.fx('crumble');
+      }
+      break;
+    }
+  }
   n.ground = r.floor || !!n.on; if (n.ground) n.combo = 0;
   if (r.head && typeof r.head === 'object') hitBlock(r.head); else if (r.head) Sound.fx('bump');
   if (n.x < .4) { n.x = .4; n.vx = 0; }
@@ -434,7 +456,18 @@ function stepLifts(dt) {
   for (const f of L.lifts) {
     const px = f.x, py = f.y;
     if (f.spot) {
-      if (f.st) { f.st += dt; if (f.st > .75 && !f.gone) { f.vy -= 26 * dt; f.y += f.vy * dt; if (f.y < f.y0 - 1) { f.gone = true; float(f.tag === 'SPOT' ? 'RECLAIMED' : '*** quit (netsplit)', f.x + f.w / 2, f.y0, '#ffd23f'); } } else if (f.gone && f.st < 2) { f.vy -= 26 * dt; f.y += f.vy * dt; } if (f.st > 4) { f.st = 0; f.vy = 0; f.y = f.y0; f.gone = false; } }
+      if (f.st) {
+        f.st += dt;
+        if (f.st > 4) { resetSpot(f); continue; }
+        if (f.st > .75 && f.st < 2) {
+          f.vy -= 26 * dt;
+          f.y += f.vy * dt;
+          if (!f.gone && f.y < f.y0 - 1) {
+            f.gone = true;
+            float(f.tag === 'SPOT' ? 'RECLAIMED' : '*** quit (netsplit)', f.x + f.w / 2, f.y0, '#ffd23f');
+          }
+        }
+      }
     } else { const k = .5 - .5 * Math.cos((S.clock / f.t + f.phase) * Math.PI * 2); f.x = f.x0 + f.dx * k; f.y = f.y0 + f.dy * k; }
     f.ddx = f.x - px; f.ddy = f.y - py; f.m.position.set(f.x + (f.st > 0 && f.st < .75 ? Math.sin(f.st * 70) * .05 : 0), f.y, 0);
   }
