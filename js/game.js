@@ -857,6 +857,7 @@ $('mute').onclick = e => { toggleMute(); e.currentTarget.blur(); }; $('pauseBtn'
 $('levels').innerHTML = LEVELS.slice(1).map((l, i) => `<button data-start="${i + 1}" title="${l.name}" aria-label="${l.id} ${l.name}">${l.id}</button>`).join('');
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   const panel = $(b.dataset.open);
+  if (panel.id === 'scores') Scores.open(S.mode === 'done' ? { score: S.score, level: L.id, hero: player } : null);
   panel.showModal();
   panel.scrollTop = 0;
 };

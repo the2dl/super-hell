@@ -1,0 +1,8 @@
+name = "super-hell"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-04-16"
+
+[[d1_databases]]
+binding = "SCORES"
+database_name = "super-hell-scores"
+database_id = "2280cd3f-75fc-4b12-9f5c-f489c64a5241"

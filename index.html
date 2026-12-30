@@ -265,6 +265,30 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
 .mirc #toast{background:#c0c0c0;border:3px outset white;box-shadow:3px 3px #111;color:black;width:min(92%,530px);margin:auto;padding:0 0 16px;top:34%;font: bold clamp(14px,2.4vw,18px) Arial,sans-serif}
 .mirc #toast strong{background:linear-gradient(90deg,#000080,#1084d0);color:white;font:bold clamp(17px,3vw,24px) Arial,sans-serif;padding:4px;margin:2px 2px 16px}
 .mirc #toast span:before{content:"×";display:inline-block;background:#c00;color:white;font:bold 22px/24px Arial;width:24px;border-radius:50%;vertical-align:middle;margin-right:8px}
+#scores{width:min(540px,92vw)}
+#scores section{padding:16px}
+#scores header{z-index:1}
+#scores h3{font-size:26px;font-weight:400;color:var(--mint);margin:10px 0}
+#scores p,#boardStatus{font-size:18px;color:var(--bone);margin:6px 0 12px}
+#scores input{font:16px monospace;padding:10px;background:#170614;color:white;border:2px solid #976079;width:100%}
+#scores #tag{font:32px "Jersey 10",monospace;text-transform:uppercase;letter-spacing:.2em;padding:4px 10px;flex:1}
+#scores .entry{display:flex;align-items:center;gap:10px;margin:8px 0}
+#scores .entry button{font-size:21px;padding:6px 12px;min-height:42px}
+#identity{border:2px solid #986275;padding:8px;margin:10px 0}
+#identity summary{cursor:pointer;color:var(--mint)}
+#scores #backupCode{font-size:clamp(11px,3vw,16px);padding:6px 2px}
+#scores #forget{background:var(--bone);box-shadow:none}
+#offer,#scoreStatus,#ranks td:last-child{color:var(--gold)}
+#ranks{width:100%;border-collapse:collapse;font-size:clamp(17px,4.9vw,23px)}
+#ranks th{color:#deabc4;font-weight:400}
+#ranks :is(th,td){padding:5px 2px;text-align:left}
+#ranks :is(th,td):last-child{text-align:right}
+#ranks tr:nth-child(even){background:#47142f}
+#ranks tr.mine{color:var(--mint)}
+.tools #h-best:not(:empty){margin-left:6px}
+@media(max-width:760px){.tools #h-best{display:none}.tools{gap:5px}.tools button{padding:5px 8px;font-size:19px}}
+@media(max-width:360px){.tools button{font-size:17px;padding:4px 6px}}
+@media(max-height:520px){.tools #h-best{display:none}}
 </style>
 </head>
 <body>
@@ -317,9 +341,39 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
       <button data-player="trinity" aria-pressed="false"><span data-i="trinityAwake"></span>Trinity</button>
     </div>
     <button data-open="guide"><span data-i="coffee"></span>Field guide</button>
+    <button data-open="scores">Scores</button>
     <button id="full" data-fullscreen hidden>Full screen</button><span id="h-best"></span>
   </nav>
 </section>
+<dialog id="scores" aria-labelledby="boardTitle">
+  <header><h2 id="boardTitle">High scores</h2><button data-close>Back</button></header>
+  <section>
+    <form id="postScore" hidden>
+      <label for="tag" id="offer"></label>
+      <div class="entry">
+        <input id="tag" required maxlength="4" pattern="[A-Za-z]{1,4}" placeholder="ABCD" autocapitalize="characters" spellcheck="false" autocomplete="off" aria-label="Player ID, one to four letters">
+        <button id="postBtn">Post score</button>
+      </div>
+      <p>Pick 1–4 letters. Your ID, best score, character and level will be public.</p>
+      <label id="recover" hidden>Private recovery code
+        <input id="secret" type="password" autocomplete="off" placeholder="Paste your saved code">
+      </label>
+    </form>
+    <div id="scoreStatus" role="status"></div>
+    <details id="identity" hidden>
+      <summary id="identityLabel"></summary>
+      <p>Keep this private. Anyone with the code can use your ID. Save it before clearing browser data or switching devices.</p>
+      <input id="backupCode" readonly aria-label="Private recovery code">
+      <div class="entry"><button id="copyCode">Copy code</button><button id="forget">Forget on device</button></div>
+    </details>
+    <h3>Global top 10</h3>
+    <div id="boardStatus" role="status"></div>
+    <table hidden id="ranks">
+      <thead><tr><th>#</th><th>ID</th><th>Player</th><th>Level</th><th>Score</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</dialog>
 <dialog id="events" aria-labelledby="eventTitle"><header><h2 id="eventTitle">Event history</h2><button data-close>Back</button></header><div id="history"></div></dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <header><h2 id="guideTitle">Field guide</h2><button data-close>Back</button></header>
@@ -333,14 +387,15 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
   </article>
 </dialog>
 <section id="pause" class="screen panel" hidden><div class="card"><h2>Pager acknowledged</h2><p>The incident is paused. The attackers are not, usually, but this is a video game.</p><div class="keys desk"><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>X</kbd>throw EDR</span><span><kbd>Down</kbd>tunnel</span></div><div class="starts"><button id="resume">Back on shift</button><button class="secondary" data-fullscreen hidden>Full screen</button><button class="secondary" data-open="guide">Field guide</button><button class="secondary" data-open="events">Event history</button><button data-quit>Main screen</button></div></div></section>
-<section id="report" class="screen panel" hidden><div class="card"><div class="case"><span id="caseId"></span><strong>RESOLVED</strong></div><h2 id="r-conf"></h2><p id="r-note"></p><dl id="r-list"></dl><p class="total"><span>Score <span id="r-score"></span></span><span id="r-best"></span></p><p id="r-next"></p><div class="starts"><button id="nextBtn" data-start="next"></button><button id="againBtn" data-start="same">Reopen the incident</button><button data-quit>Main screen</button></div></div></section>
-<section id="over" class="screen panel" hidden><div class="card"><h2>No backups left</h2><p>The incident has been escalated to someone who was already asleep. The postmortem will say "human error".</p><p class="total"><span>Score <span id="o-score"></span></span></p><div class="starts"><button id="snapBtn" data-start="snap">Restore from tape</button><button id="overAgain" data-start="same" hidden>Start the level over</button><button data-quit>Main screen</button></div></div></section>
+<section id="report" class="screen panel" hidden><div class="card"><div class="case"><span id="caseId"></span><strong>RESOLVED</strong></div><h2 id="r-conf"></h2><p id="r-note"></p><dl id="r-list"></dl><p class="total"><span>Score <span id="r-score"></span></span><span id="r-best"></span></p><p id="r-next"></p><div class="starts"><button id="nextBtn" data-start="next"></button><button data-open="scores">Post score</button><button id="againBtn" data-start="same">Reopen the incident</button><button data-quit>Main screen</button></div></div></section>
+<section id="over" class="screen panel" hidden><div class="card"><h2>No backups left</h2><p>The incident has been escalated to someone who was already asleep. The postmortem will say "human error".</p><p class="total"><span>Score <span id="o-score"></span></span></p><div class="starts"><button id="snapBtn" data-start="snap">Restore from tape</button><button data-open="scores">Post score</button><button id="overAgain" data-start="same" hidden>Start the level over</button><button data-quit>Main screen</button></div></div></section>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/art.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/level.js"></script>
 <script>if(!window.THREE)document.getElementById('go').textContent='Could not load the 3D engine';</script>
+<script src="js/scores.js"></script>
 <script src="js/game.js"></script>
 <script>
 // If a script is missing or stale in this browser's cache, fetch fresh copies and reload, once.

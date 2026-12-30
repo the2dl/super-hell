@@ -4,8 +4,11 @@
 # browsers cache scripts for hours, and a new page running an old script breaks the game.
 set -eu
 cd "$(dirname "$0")"
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+cp -R functions wrangler.toml "$stage/"
+out="$stage/dist"
+mkdir "$out"
 mkdir "$out/js" "$out/vendor"
 cp index.html card.png favicon.png "$out/"
 # Without a 404 page, Pages answers a missing script with index.html and a 200.
@@ -19,5 +22,5 @@ for f in js/*.js vendor/*.js; do
   grep -q "src=\"$new\"" "$out/index.html" || { echo "not referenced by index.html: $f" >&2; exit 1; }
 done
 [ "${1:-}" = "--dry-run" ] && { grep '<script src' "$out/index.html"; exit 0; }
-cd "$out"
-wrangler pages deploy . --project-name super-hell --branch main --commit-dirty=true
+cd "$stage"
+wrangler pages deploy dist --project-name super-hell --branch main --commit-dirty=true
