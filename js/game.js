@@ -10,7 +10,12 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, a
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const sky = stops => Art.tex(4, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); stops.forEach(c => s.addColorStop(...c)); g.fillStyle = s; g.fillRect(0, 0, w, h); }, 256);
+const desktopTheme = (pipe, tiles) => ({ sky: null, fog: 0xcdd6ff, hemi: [0xffffff, 0xb5c0ef, 2], sun: 1.9, tiles, back: [], ember: 0xffffff, pipe });
 const THEMES = {
+  dial: desktopTheme(0x00a486, ['winTop', 'winDirt', 'winTop']),
+  inbox: desktopTheme(0x3351b0, ['corpTop', 'corpDirt', 'winTop']),
+  update: desktopTheme(0x239844, ['ircTop', 'ircDirt', 'winTop']),
+  office: desktopTheme(0x903aaa, ['winTop', 'ircDirt', 'corpHard']),
   hell: { sky: sky([[0, '#3d0a2b'], [.3, '#8d1638'], [.55, '#dd3b37'], [.75, '#ff8440'], [1, '#ffc061']]), fog: 0xe2503a, hemi: [0xffe2cf, 0x8a2f4a, 2.1], sun: 2.3, tiles: ['top', 'dirt', 'hard'], back: ['racks', 'peaks', 'smoke', 'lava'], ember: 0xffd58a, pipe: 0x1fb5a8 },
   subnet: { sky: sky([[0, '#071a24'], [1, '#14455a']]), fog: 0x0f3444, hemi: [0xd8fbff, 0x1f5a6b, 2], sun: 1.7, tiles: ['subTop', 'subDirt', 'subHard'], back: ['subWall'], ember: 0x7dffcf, pipe: 0xff8a3c },
   cloud: { sky: sky([[0, '#2f7fd6'], [.45, '#7cc0f2'], [.75, '#ffe3cf'], [1, '#ffc7a8']]), fog: 0xbfe0f7, hemi: [0xffffff, 0xa9c4ea, 2.5], sun: 2.2, tiles: ['cloudTop', 'cloudDirt', 'cloudHard'], back: ['fluff'], ember: 0xffffff, pipe: 0x2a66d9 },
@@ -119,6 +124,61 @@ function announce(title, message) {
   void c.offsetWidth;
   c.classList.add('go');
 }
+const apps = {
+  dial: 'Dial-Up Networking',
+  inbox: 'Inbox - All Staff',
+  update: 'Windows Update',
+  office: 'Document1 - AutoSave',
+};
+function desktopStatus() {
+  if (L.limit) {
+    const left = Math.max(0, Math.ceil(S.time));
+    const progress = Math.min(99, Math.floor(100 * (L.limit - left) / (L.limit - 15)));
+    const done = S.mode === 'win' || S.mode === 'done' && S.phase;
+    const caption = done ? 'Restart postponed' : 'Restart in ' + left + 's';
+    if ($('reboot').textContent !== caption) {
+      $('percent').textContent = 'Installing updates… ' + progress + '%';
+      $('progress').style.width = progress + '%';
+      $('reboot').textContent = caption;
+    }
+  }
+  if (L.theme === 'inbox') {
+    const info = 'Inbox  •  ' + S.replies + ' copies sent  •  Stomp to delete';
+    if ($('copies').textContent !== info) $('copies').textContent = info;
+  }
+}
+function stepPhone() {
+  const cycle = S.clock % 8;
+  const state = cycle < 4.6 ? 'on' : cycle < 6.2 ? 'ring' : 'off';
+  if (S.line === state) return;
+  S.line = state;
+  $('desktop').dataset.line = state;
+  $('carrier').textContent = { on: 'Connected • 56,000 bps', ring: 'RING! Get to solid ground!', off: 'NO CARRIER • Redialing…' }[state];
+  if (state === 'ring') Sound.fx('page');
+  if (state === 'off') Sound.fx('warn');
+  if (state === 'on') Sound.fx('modem');
+  for (const f of L.lifts) if (f.link) {
+    f.gone = state === 'off';
+    f.m.visible = !f.gone;
+    f.m.children[0].material = matOf(state === 'ring' ? 0xff5522 : 0x27ee8e, true);
+    if (f.gone && neo.on === f) { neo.on = null; neo.ground = false; }
+  }
+}
+function replyAll(e) {
+  // Copies are ordinary enemies. They cannot fork another thread.
+  e.src.done = true;
+  e.gone = true;
+  worldG.remove(e.g, e.bubble);
+  S.replies += 2;
+  for (const dir of [-1, 1]) {
+    const copy = makeFoe({ type: 'reply', x: e.x, y: e.y, extra: true });
+    Object.assign(copy, { src: {}, on: true, dir, vy: 9, t: 0, said: null });
+    foes.push(copy);
+  }
+  Sound.fx('mail');
+  float('REPLY ALL! +2', e.x, e.y + 2.2, '#ff8ac8', 1.4, 32);
+  siem('mail', 'Two more people would like to be removed.', 'bad');
+}
 function showChannel(z) {
   const i = L.zones.indexOf(z);
   $('room').textContent = 'mIRC - [' + z.channel + ' on HELLnet]';
@@ -139,6 +199,11 @@ function enterZone(z, quiet) {
   if (z.sub && !quiet) announce(z.name, z.sub);
 }
 function applyTheme(n) {
+  $('desktop').hidden = !apps[n];
+  if (apps[n]) {
+    $('desktop').dataset.app = n;
+    $('appName').textContent = apps[n];
+  }
   themeName = n; theme = THEMES[n]; scene.background = theme.sky; scene.fog.color.setHex(theme.fog); hemi.color.setHex(theme.hemi[0]); hemi.groundColor.setHex(theme.hemi[1]); hemi.intensity = theme.hemi[2]; sun.intensity = theme.sun;
   ['top', 'dirt', 'hard'].forEach((k, i) => { mats[k].map = T[theme.tiles[i]]; }); for (const k in back) back[k].visible = theme.back.includes(k);
   embers.material.color.setHex(theme.ember); mats.pipe.color.setHex(theme.pipe); mats.pipeLip.color.setHex(theme.pipe).offsetHSL(0, 0, .1);
@@ -210,11 +275,12 @@ function siem(src, msg, cls = '') {
 const DETECTION_LOGS = 15;
 const shown = {};
 function hud() {
+  if (apps[L.theme]) desktopStatus();
   if (shown.arm !== (neo.edr && L.trout ? 'Trout' : neo.edr ? 'Throw' : '')) { shown.arm = neo.edr && L.trout ? 'Trout' : neo.edr ? 'Throw' : ''; document.body.classList.toggle('armed', !!shown.arm); if (shown.arm) $('tThrow').textContent = shown.arm; }
   const v = { score: String(S.score).padStart(6, '0'), logs: (S.logs % DETECTION_LOGS) + '/' + DETECTION_LOGS, lives: '×' + S.lives, sla: Math.max(0, Math.ceil(S.time)) };
   if (shown.logs !== v.logs) $('meter').style.setProperty('--fill', (S.logs % DETECTION_LOGS) / DETECTION_LOGS * 100 + '%');
   for (const k in v) if (shown[k] !== v[k]) { $('h-' + k).textContent = v[k]; shown[k] = v[k]; }
-  $('h-slaBox').classList.toggle('low', S.time < 100);
+  $('h-slaBox').classList.toggle('low', S.time < (L.limit ? 15 : 100));
   const bh = boss && boss.awake && !boss.dead && S.mode !== 'win' && S.mode !== 'done' ? Math.ceil(boss.hp / boss.max * 100) : -1; if (shown.bh !== bh) { shown.bh = bh; $('boss').hidden = bh < 0; $('bossBar').style.width = bh + '%'; }
   const buffs = [['OUT OF OFFICE', neo.pto, 10], ['WIRED', neo.wired, 10], ['GOOD QUERY', neo.query, 12]].filter(b => b[1] > 0);
   const key = buffs.map(b => b[0] + Math.ceil(b[1] * 4)).join(); if (shown.buffs !== key) { shown.buffs = key; $('buffs').innerHTML = buffs.map(b => `<span>${b[0]}<i style="width:${b[1] / b[2] * 100}%"></i></span>`).join(''); }
@@ -239,13 +305,14 @@ function buildWorld() {
   // Lifts, spot instances, on-call rotations.
   for (const f of L.lifts) {
     const g = f.m = new THREE.Group(), w = f.w; add(boxMesh(f.spot ? matOf(0xffc928, false) : mats.steel, w, .34, 1.7), w / 2, -.17, 0, g); add(boxMesh(f.spot ? matOf(0xe8323c, false) : matOf(0x7dffcf, true), w - .3, .1, 1.74), w / 2, -.17, 0, g);
-    if (f.spot) add(label(f.tag, { fg: '#ffd23f', size: 17 }), w / 2, -.95, 1, g); else for (const s of [.3, w - .3]) add(boxMesh(mats.dark, .16, .3, 1.2), s, -.45, 0, g);
+    if (f.link) g.children[0].material = matOf(0x27ee8e, true);
+    else if (f.spot) add(label(f.tag, { fg: '#ffd23f', size: 17 }), w / 2, -.95, 1, g); else for (const s of [.3, w - .3]) add(boxMesh(mats.dark, .16, .3, 1.2), s, -.45, 0, g);
     f.x = f.x0; f.y = f.y0; f.st = 0; f.vy = 0; add(g, f.x, f.y);
   }
   for (const b of L.bars) { b.ms = Array.from({ length: b.n }, () => { const m = Art.mesh('pager', 4, .075); add(m, b.x, b.y, .3); return m; }); b.tag = add(label('ON-CALL ROTATION', { fg: '#ffd23f', size: 17 }), b.x, b.y + .65, 2); }
   for (const [a, b, quiet] of L.pits) {
     const w = b - a + 1, m = boxMesh(lavaMat, w, 17.4, 3, false); m.receiveShadow = false; add(m, a + w / 2, -8.4, 0);
-    if (!quiet) add(label({ prod: 'PROD', irc: '/dev/null', corp: 'THE BASEMENT' }[(L.zones.find(q => a >= q.a && a <= q.b) || L).theme] || 'THE BACKLOG', { fg: '#ffd23f', size: 20 }), a + w / 2, 1, 2);
+    if (!quiet) add(label({ prod: 'PROD', irc: '/dev/null', corp: 'THE BASEMENT', inbox: 'DELETED ITEMS', update: 'ROLLBACK', office: 'RECYCLE BIN' }[(L.zones.find(q => a >= q.a && a <= q.b) || L).theme] || 'THE BACKLOG', { fg: '#ffd23f', size: 20 }), a + w / 2, 1, 2);
   }
   for (const b of L.blocks) { b.m = add(boxMesh(mats[b.kind], 1, 1, 1), b.x + .5, b.y + .5); b.bump = 0; }
   for (const p of L.pipes) {
@@ -297,8 +364,9 @@ function buildBoss() {
   const B = L.boss; L.bridge = [];
   for (let x = B.from; x <= B.to; x++) { L.solid[x][1] = '#'; const m = add(boxMesh(x % 2 ? mats.steel : mats.dark, .98, .3, 2.6), x + .5, 1.85); L.bridge.push({ x, m, vy: 0 }); }
   add(boxMesh(mats.hard, 1.2, .9, 1.4), B.button + .5, 2.45, 0); L.button = add(new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .4, 18), matOf(0xe8323c, true)), B.button + .5, 3.05, 0);
-  add(label('REVOKE\nAPI KEY', { bg: '#e8323c', fg: '#fff6ea', size: 26, tail: 1 }), B.button + .5, 3.9, 1);
-  const g = new THREE.Group(); boss = { g, m: Art.mesh('boss', 12, .15), x: B.to - 3.5, y: 2, vx: 0, vy: 0, w: 2.2, h: 3.1, hp: 8, max: 8, inv: 0, t: 0, jump: 2, cd: 1.6, say: 3, awake: false, dead: false }; g.add(boss.m); add(g, boss.x, 2, 0);
+  $('bossName').textContent = B.office ? 'AutoSave • Disk health' : 'Context window';
+  add(label(B.office ? 'END TASK' : 'REVOKE\nAPI KEY', { bg: '#e8323c', fg: '#fff6ea', size: 26, tail: 1 }), B.button + .5, 3.9, 1);
+  const g = new THREE.Group(); boss = { g, m: Art.mesh(B.office ? 'autoSave' : 'boss', B.office ? 5 : 12, .15), x: B.to - 3.5, y: 2, vx: 0, vy: 0, w: 2.2, h: 3.1, hp: 8, max: 8, inv: 0, t: 0, jump: 2, cd: 1.6, say: 3, awake: false, dead: false }; g.add(boss.m); add(g, boss.x, 2, 0);
 }
 function spawnLog(l) { l.m = add(Art.mesh('log', 2, .07), l.x, l.y); l.m.castShadow = false; l.x0 = l.x; l.y0 = l.y; l.got = false; }
 
@@ -306,6 +374,7 @@ function makeFoe(f) {
   const g = new THREE.Group(), e = { ...f, g, vx: 0, vy: 0, dir: -1, on: false, t: Math.random() * 6, state: 'walk', w: .8, h: .95, parts: [], y0: f.y }, P = 1 / 14;
   const foot = (x, z) => { const m = Art.mesh('foot', 4, P); add(m, x, 0, z, g); e.parts.push(m); return m; };
   const main = (n, d, y = 0, px = P) => { e.body = add(Art.mesh(n, d, px), 0, y, 0, g); };
+  if (f.type === 'reply') { main('reply', 4, .12, .083); foot(-.22, .1); foot(.22, .1); }
   if (f.type === 'exception') { main('exception', 4, .12); foot(-.22, .1); foot(.22, -.1); }
   if (f.type === 'optimist') { main('optimist', 9, .1); foot(-.2, .12); foot(.2, -.12); e.h = 1; }
   if (f.type === 'cve') { main('shell', 9, .12); e.headM = add(Art.mesh('bugHead', 5, P), -.58, .12, 0, g); foot(-.25, .2); foot(.25, -.2); e.h = .8; }
@@ -332,7 +401,7 @@ function spawnFoes() {
 // `carry` keeps score, lives and power-ups when walking on to the next level.
 function newGame(i = 0, carry = null) {
   levelIdx = i; const kit = carry && { big: neo.big, edr: neo.edr };
-  S = { mode: 'play', wrongLeads: 0, score: carry ? carry.score : 0, logs: 0, caught: 0, lives: carry ? carry.lives : 3, time: 300, check: false, streak: 0, streakT: 0, bestStreak: 0, types: {}, detections: 0, t: 0, warned: false, clock: 0, billT: 2, deaths: 0 };
+  S = { mode: 'play', wrongLeads: 0, replies: 0, score: carry ? carry.score : 0, logs: 0, caught: 0, lives: carry ? carry.lives : 3, time: LEVELS[i].limit || 300, check: false, streak: 0, streakT: 0, bestStreak: 0, types: {}, detections: 0, t: 0, warned: false, clock: 0, billT: 2, deaths: 0 };
   foes = null; items = []; shots = []; bits = []; floats = []; zoom = 1; buildWorld(); placeNeo(5, 2); if (kit) Object.assign(neo, kit); spawnFoes(); logBox.textContent = ''; $('history').replaceChildren();
   siem('pager', `P1 opened: ${L.id} ${L.name}. assigned to: neo`, 'bad'); camX = 9; document.body.classList.remove('sleep', 'owned');
 }
@@ -376,7 +445,7 @@ function getLog(x, y) {
   }
 }
 function capture(e, why) {
-  if (e.dead) return; e.dead = true; e.t = 0; e.src.done = true; e.bubble.visible = false; const F = FOES[e.type];
+  if (e.dead || e.gone) return; e.dead = true; e.t = 0; e.src.done = true; e.bubble.visible = false; const F = FOES[e.type];
   if (!e.extra) S.caught++; S.types[e.type] = (S.types[e.type] || 0) + 1;
   const g = new THREE.Group(); for (const z of [-.5, .5]) add(Art.mesh('cage', 1.5, .075), 0, 0, z, g); add(g, e.x, e.y - .1); e.cages = g; g.scale.setScalar(1.5); burst(e.x, e.y + .5, PARTY, 8, 6, .13);
   if (e.type === 'kerb') burst(e.x, e.y + .5, [0xff5a1c, 0xffd23f, 0xff8b2b], 22, 8, .2);
@@ -430,11 +499,11 @@ function respawn() {
   for (const f of L.lifts) if (f.spot) resetSpot(f);
   if (boss && !boss.dead) Object.assign(boss, { hp: boss.max, awake: false, x: L.boss.to - 3.5, y: 2, vy: 0, inv: 0 }); for (const x of shots) worldG.remove(x.m); shots = [];
   for (const b of L.blocks) if (['power', 'coffee'].includes(b.has) && b.used) { b.used = false; b.n = b.n0; b.m.material = mats[b.kind]; }
-  for (const i of items) worldG.remove(i.m); items = []; S.time = Math.max(S.time, 200); S.mode = 'play'; placeNeo(S.check ? L.CHECK + .5 : 5, 2); spawnFoes(); camX = neo.x + 4; tuneMusic();
+  for (const i of items) worldG.remove(i.m); items = []; S.time = L.limit || Math.max(S.time, 200); S.warned = false; S.mode = 'play'; placeNeo(S.check ? L.CHECK + .5 : 5, 2); spawnFoes(); camX = neo.x + 4; tuneMusic();
 }
 
 // ---------------------------------------------------------------- simulation
-function tuneMusic() { if (S.mode === 'play') Sound.music(neo.pto > 0 ? 'pto' : zone.music || (zone.theme === 'hell' ? 'level' : zone.theme), S.time < 100 ? 1.25 : boss && boss.awake && !boss.dead ? 1.12 : neo.wired > 0 ? 1.15 : 1); }
+function tuneMusic() { if (S.mode === 'play') Sound.music(neo.pto > 0 ? 'pto' : zone.music || (zone.theme === 'hell' ? 'level' : zone.theme), S.time < (L.limit ? 15 : 100) ? 1.25 : boss && boss.awake && !boss.dead ? 1.12 : neo.wired > 0 ? 1.15 : 1); }
 function enterPipe(p) {
   S.mode = 'pipe'; S.t = 0; S.pipe = p;
   Sound.fx(p.fx || 'pipe');
@@ -505,8 +574,10 @@ function stepNeo(dt) {
 // Platforms follow a clock, so their timing is the same on every attempt.
 function stepLifts(dt) {
   S.clock += dt;
+  if (L.theme === 'dial') stepPhone();
   for (const f of L.lifts) {
     const px = f.x, py = f.y;
+    if (f.link) { f.ddx = f.ddy = 0; continue; }
     if (f.spot) {
       if (f.st) {
         f.st += dt;
@@ -516,7 +587,7 @@ function stepLifts(dt) {
           f.y += f.vy * dt;
           if (!f.gone && f.y < f.y0 - 1) {
             f.gone = true;
-            float(f.tag === 'SPOT' ? 'RECLAIMED' : '*** quit (netsplit)', f.x + f.w / 2, f.y0, '#ffd23f');
+            float(f.tag === 'PATCH' ? 'ROLLBACK' : f.tag === 'SPOT' ? 'RECLAIMED' : '*** quit (netsplit)', f.x + f.w / 2, f.y0, '#ffd23f');
           }
         }
       }
@@ -527,28 +598,44 @@ function stepLifts(dt) {
   if (L.bills && neo.x > L.bills[0] && neo.x < L.bills[1]) { S.billT -= dt; if (S.billT < 0) { S.billT = 3.4; const e = Object.assign(makeFoe({ type: 'bill', x: neo.x + halfW + 1, y: Math.max(2.2, neo.y + .15) }), { src: {}, extra: true, on: true }); foes.push(e); Sound.fx('bill'); } }
 }
 function hitBoss(n, x) {
-  if (boss.dead || boss.inv > 0) return; boss.hp -= n; boss.inv = n > 1 ? 1 : .15; Sound.fx('bosshit'); burst(x, boss.y + 3, [0xff3ea5, 0xffffff], 12, 8, .18); float(n > 1 ? pick(['TOKENS LOST', 'CONTEXT TRUNCATED', 'HALLUCINATING']) : '-1', boss.x, boss.y + 3.6, '#ff8ac8', 1, 28);
-  if (boss.hp > 0) return; boss.dead = true; boss.t = 0; Sound.fx('clang'); flash('#fff6ea'); points(10000, boss.x, boss.y + 4.4, 'CONTEXT WINDOW EXCEEDED'); burst(boss.x, boss.y + 2, PARTY, 50, 13, .24); siem('ir.neo', 'the AI is contained. now revoke that key', 'good');
+  if (boss.dead || boss.inv > 0) return; boss.hp -= n; boss.inv = n > 1 ? 1 : .15; Sound.fx('bosshit'); burst(x, boss.y + 3, [0xff3ea5, 0xffffff], 12, 8, .18); float(n > 1 ? L.boss.office ? 'BAD SECTOR' : pick(['TOKENS LOST', 'CONTEXT TRUNCATED', 'HALLUCINATING']) : '-1', boss.x, boss.y + 3.6, '#ff8ac8', 1, 28);
+  if (boss.hp > 0) return; boss.dead = true; boss.t = 0; Sound.fx('clang'); flash('#fff6ea'); points(10000, boss.x, boss.y + 4.4, L.boss.office ? 'DISK FULL' : 'CONTEXT WINDOW EXCEEDED'); burst(boss.x, boss.y + 2, PARTY, 50, 13, .24); siem('ir.neo', L.boss.office ? 'AutoSave contained. Hit END TASK.' : 'the AI is contained. now revoke that key', 'good');
   const c = boss.cage = new THREE.Group(); for (const z of [-1.1, 1.1]) add(Art.mesh('cage', 2, .22), 0, 0, z, c); add(c, boss.x, boss.y);
 }
 function stepBoss(dt) {
   const b = boss, A = L.boss; b.t += dt; b.inv = Math.max(0, b.inv - dt);
-  if (!b.awake) { if (neo.x > A.wake) { b.awake = true; b.t = 0; Sound.fx('roar'); S.shake = calm ? 0 : .5; float('THE MODEL THAT\nSTARTED ALL THIS', b.x - 1, 5.6, '#ff8ac8', 2.6, 40); siem('ai.agent', 'I have been expecting you. statistically', 'bad'); } }
+  if (!b.awake) { if (neo.x > A.wake) { b.awake = true; b.t = 0; Sound.fx('roar'); S.shake = calm ? 0 : .5; float(A.office ? 'AUTOSAVE ENABLED' : 'THE MODEL THAT\nSTARTED ALL THIS', b.x - 1, 5.6, '#ff8ac8', 2.6, 40); siem(A.office ? 'office' : 'ai.agent', A.office ? 'replacing all documents with templates' : 'I have been expecting you. statistically', 'bad'); } }
   if (b.dead) { b.y += (2 - b.y) * .2; b.cage.position.set(b.x, b.y, 0); b.g.position.set(b.x, b.y, 0); b.m.rotation.y *= .9; }
   else if (b.awake) {
     const dx = neo.x - b.x, rage = b.hp <= 4 ? 1.35 : 1; b.jump -= dt * rage; b.cd -= dt * rage; b.say -= dt;
     if (b.y <= 2) { b.vx = Math.sin(b.t * .9) * 1.6; if (b.jump < 0) { b.jump = 2.6; b.vy = 17; b.vx = clamp(dx * .6, -4, 4); } }
     b.vy -= 30 * dt; b.x = clamp(b.x + b.vx * dt, A.from + 2.2, A.to - 1.2); b.y += b.vy * dt; if (b.y < 2) { if (b.vy < -8) { S.shake = calm ? 0 : .25; Sound.fx('bump'); } b.y = 2; b.vy = 0; }
-    if (b.cd < 0 && Math.abs(dx) < 17) { b.cd = 1.7; const side = Math.sign(dx) || -1, m = Art.mesh('mail', 3, .1); add(m, 0, 0); shots.push({ m, x: b.x + side * 1.2, y: b.y + pick([.45, 2]), vx: side * 7, vy: 0, g: 0, w: .6, h: .5, t: 3, why: 'followed a prompt injection' }); Sound.fx('mail'); }
-    if (b.say < 0) { b.say = 4.2; const s = label(pick(BOSS), { bg: '#ffd23f', size: 26, tail: 1, wrap: 22 }); add(s, b.x, b.y + 4, 2); floats.push({ s, t: 2.6, life: 2.6, still: 1, follow: b }); }
+    if (b.cd < 0 && Math.abs(dx) < 17) {
+      const side = Math.sign(dx) || -1;
+      b.cd = A.office ? 2.4 : 1.7;
+      if (A.office) {
+        // A low disk followed by a high one. Jump the first, stay low for the second.
+        for (const [height, speed] of [[.5, 7], [3, 4]]) {
+          const m = add(Art.mesh('disk', 3, .1), b.x, b.y + height);
+          shots.push({ m, x: b.x + side, y: b.y + height, vx: side * speed, vy: 0, g: 0, w: .7, h: .65, t: 4, disk: true, why: 'overwritten by AutoSave' });
+        }
+      } else {
+        const m = Art.mesh('mail', 3, .1); add(m, 0, 0);
+        shots.push({ m, x: b.x + side * 1.2, y: b.y + pick([.45, 2]), vx: side * 7, vy: 0, g: 0, w: .6, h: .5, t: 3, why: 'followed a prompt injection' });
+      }
+      Sound.fx('mail');
+    }
+    if (b.say < 0) { b.say = 4.2; const s = label(pick(A.taunts || BOSS), { bg: '#ffd23f', size: 26, tail: 1, wrap: 22 }); add(s, b.x, b.y + 4, 2); floats.push({ s, t: 2.6, life: 2.6, still: 1, follow: b }); }
     b.g.position.set(b.x, b.y, 0); b.m.rotation.y += (clamp(dx * .1, -.6, .6) - b.m.rotation.y) * .1; b.m.rotation.z = Math.sin(b.t * 5) * .03; b.g.visible = !(b.inv > .2 && (b.inv * 16 | 0) % 2);
-    if (hit(neo, b, .15)) { if (neo.vy < 0 && neo.y > b.y + b.h * .6) { if (b.inv <= 0) hitBoss(2, neo.x); neo.vy = 17; neo.vx = (Math.sign(neo.x - b.x) || -1) * 7; neo.y = Math.max(neo.y, b.y + b.h); neo.combo = 0; } else if (b.inv <= 0) hurt('was replaced by AI'); }
+    if (hit(neo, b, .15)) { if (neo.vy < 0 && neo.y > b.y + b.h * .6) { if (b.inv <= 0) hitBoss(2, neo.x); neo.vy = 17; neo.vx = (Math.sign(neo.x - b.x) || -1) * 7; neo.y = Math.max(neo.y, b.y + b.h); neo.combo = 0; } else if (b.inv <= 0) hurt(A.office ? 'saved as Untitled' : 'was replaced by AI'); }
   }
   if (neo.x > A.button - .5 && neo.y < 4) revoke();
 }
 function revoke() {
-  S.mode = 'win'; S.t = 0; S.phase = 0; S.bossCaged = boss.dead; neo.vx = 0; neo.x = Math.min(neo.x, L.boss.button - .5); L.button.scale.y = .3; Sound.music(null); Sound.fx('revoke'); flash('#e8323c'); S.shake = calm ? 0 : .6; points(5000, neo.x, neo.y + 2.4, 'API KEY REVOKED');
-  siem('iam.keys', 'key revoked. 1 of 1', 'good'); for (const x of shots) worldG.remove(x.m); shots = []; neo.inv = neo.pto = neo.wired = neo.query = 0; if (!boss.dead) say('but I was ALIGNED', boss.x, boss.y + 4, 2);
+  S.mode = 'win'; S.t = 0; S.phase = 0; S.bossCaged = boss.dead; neo.vx = 0; neo.x = Math.min(neo.x, L.boss.button - .5); L.button.scale.y = .3; Sound.music(null); Sound.fx('revoke'); flash('#e8323c'); S.shake = calm ? 0 : .6; points(5000, neo.x, neo.y + 2.4, L.boss.office ? 'TASK ENDED' : 'API KEY REVOKED');
+  if (L.boss.office) siem('office', 'AutoSave terminated. Originals restored.', 'good');
+  else siem('iam.keys', 'key revoked. 1 of 1', 'good');
+  for (const x of shots) worldG.remove(x.m); shots = []; neo.inv = neo.pto = neo.wired = neo.query = 0; if (!boss.dead) say(L.boss.office ? 'You have unsaved changes!' : 'but I was ALIGNED', boss.x, boss.y + 4, 2);
 }
 function stepFoe(e, dt) {
   e.t += dt;
@@ -561,6 +648,7 @@ function stepFoe(e, dt) {
   if (far > 34 && e.type !== 'phish') return;
   const swing = Math.sin(e.t * 11), g = e.g; let turn = clamp(e.vx * .16, -.6, .6), grounded = true, fly = false, careful = false, sp = 0;
   switch (e.type) {
+    case 'reply': sp = e.extra ? 3.4 : 1.7; careful = true; break;
     case 'exception': sp = 1.9; break;
     case 'optimist': sp = 3.3; e.think = (e.think ?? 1) - dt; if (e.think < 0) { e.think = 1.1; if (far < 9 && Math.abs(neo.y - e.y) < 5) e.dir = Math.sign(dx) || 1; } break;
     case 'ransom': sp = 1.7; careful = true; e.body.rotation.z = Math.sin(e.t * 4) * .07; break;
@@ -603,6 +691,8 @@ function stepFoe(e, dt) {
   if (S.mode !== 'play' || !g.visible || e.oom || !hit(neo, e, .08)) return;
   if (neo.pto > 0) { capture(e, 'OUT OF OFFICE'); return; }
   const above = neo.vy < 0 && neo.y > e.y + e.h * .4;
+  if (e.type === 'reply' && !e.extra && !above) { replyAll(e); return; }
+  if (e.type === 'reply' && e.extra && e.t < .65) return;
   if (e.type === 'cve' && e.state === 'shell') { if (e.t < .25) return; e.state = 'slide'; e.dir = Math.sign(e.x - neo.x) || neo.dir; e.x = neo.x + e.dir * 1; neo.inv = Math.max(neo.inv, .25); Sound.fx('kick'); points(100, e.x, e.y + 1, 'WEAPONISED'); return; }
   if (above && !e.spiky) {
     neo.vy = keys.j ? 17 : 10; neo.y = Math.max(neo.y, e.y + e.h);
@@ -628,6 +718,7 @@ function stepThings(dt) {
   items = items.filter(i => !i.dead);
   for (const s of shots) {
     s.t -= dt;
+    if (s.disk) s.m.rotation.z += dt * 5;
     if (s.mine) { s.vy -= 34 * dt; const r = move(s, dt); if (r.floor) s.vy = 8; if (r.wall) s.t = 0; for (const e of foes) if (e.on && !e.dead && e.g.visible && hit(s, e)) { capture(e, L.trout ? 'SLAPPED WITH A LARGE TROUT' : 'HOST ISOLATED'); s.t = 0; break; } if (boss && boss.awake && !boss.dead && s.t > 0 && hit(s, boss)) { hitBoss(1, s.x); s.t = 0; } }
     else { s.vy -= (s.g ?? 9) * dt; s.x += s.vx * dt; s.y += s.vy * dt; if (at(s.x, s.y)) s.t = 0; if (s.t > 0 && hit(neo, s)) { s.t = 0; hurt(s.why || 'opened the attachment'); } }
     s.m.position.set(s.x, s.y, .1); s.m.rotation.z += dt * 6; if (s.t <= 0) { burst(s.x, s.y, s.mine ? 0x3fdcc9 : 0xfff1dc, 5, 4, .1); worldG.remove(s.m); }
@@ -656,7 +747,7 @@ function stepWin(dt) {
     if (t > 1.3) { boss.vy -= 24 * dt; boss.y += boss.vy * dt; boss.g.position.y = boss.y; boss.m.rotation.z += dt * .8; if (boss.cage) boss.cage.position.y = boss.y; }
     if (!neo.ground && neo.y > 2 && t < 1) neo.y = Math.max(2, neo.y - 9 * dt); if (t > 1) neo.y = neo.lying ? neo.y : 2;
     once(0, 1.3, () => { boss.vy = 5; Sound.fx('slide'); });
-    once(1, 2.1, () => { Sound.fx('smash'); S.shake = calm ? 0 : .4; burst(boss.x, 1.5, [0xff5a1c, 0xffd23f, 0xff8b2b], 60, 15, .3); float(S.bossCaged ? 'AI CAPTURED\nAND SHREDDED' : 'ACCESS REVOKED', L.boss.to, 8, '#ffd23f', 3.4, 54); siem('ai.agent', 'connection closed by remote host', 'good'); });
+    once(1, 2.1, () => { Sound.fx('smash'); S.shake = calm ? 0 : .4; burst(boss.x, 1.5, [0xff5a1c, 0xffd23f, 0xff8b2b], 60, 15, .3); float(L.boss.office ? 'AUTOSAVE DISABLED' : S.bossCaged ? 'AI CAPTURED\nAND SHREDDED' : 'ACCESS REVOKED', L.boss.to, 8, '#ffd23f', 3.4, 54); siem(L.boss.office ? 'office' : 'ai.agent', 'connection closed by remote host', 'good'); });
     once(2, 2.4, () => Sound.fx('win')); once(3, 3.2, () => {});
     if (S.phase >= 4 && neo.x > L.boss.button - .35 && neo.x < L.boss.button + 1.35) neo.y = Math.max(neo.y, 2.95);
   }
@@ -666,7 +757,7 @@ function stepWin(dt) {
   once(1, 1.56, () => { apt.cage.position.y = 2; Sound.fx('clang'); flash('#fff6ea'); S.shake = calm ? 0 : .5; burst(P + 2.6, 3, PARTY, 50, 13, .22); float(L.apt.name + ' CAPTURED', P + 1, 7.4, '#ffd23f', 3.4, 54); siem('ir.neo', `${L.apt.name} contained. dwell time: ${61 + L.i} days`, 'good'); });
   once(2, 1.95, () => Sound.fx('win'));
   once(3, 2.5, () => say(L.apt.excuse, P + 2.6, 4.9)); }
-  if (t > 3.4 && neo.x < L.BED - .9 && S.phase >= 4) { neo.vx = 3.6; neo.x += neo.vx * dt; neo.dir = 1; if (S.phase === 4 && neo.x > P + 5.4) { S.phase = 5; say(final ? 'no more agents' : L.apt.reply, neo.x + 1, 4.1, 1.8); } S.bedT = t; } else if (S.phase >= 4) neo.vx = 0;
+  if (t > 3.4 && neo.x < L.BED - .9 && S.phase >= 4) { neo.vx = 3.6; neo.x += neo.vx * dt; neo.dir = 1; if (S.phase === 4 && neo.x > P + 5.4) { S.phase = 5; say(L.boss?.office ? 'save yourself' : final ? 'no more agents' : L.apt.reply, neo.x + 1, 4.1, 1.8); } S.bedT = t; } else if (S.phase >= 4) neo.vx = 0;
   if (S.phase === 5 && neo.x >= L.BED - .9 && t > S.bedT + .3) { S.phase = 6; neo.lying = true; neo.x = L.BED + 1; neo.y = 3.05; L.blanket.visible = true; Sound.fx('lullaby'); document.body.classList.add('sleep'); }
   if (S.phase >= 6) { if (t > S.bedT + 1.4 && (t * 1 | 0) !== S.zz && S.phase === 6) { S.zz = t | 0; float('Z', L.BED + 2.2 + Math.random(), 4, '#fff6ea', 1.6, 34); Sound.fx('snore'); } }
   if (S.phase === 6 && t > S.bedT + 4.6) { S.phase = 7; if (!LEVELS[L.i + 1]) { S.time = Math.max(S.time, 0); float('DO NOT DISTURB: ON', L.BED + 1, 5.6, '#7dffcf', 3, 40); Sound.fx('snapshot'); siem('pager', 'delivery failed. battery removed', 'good'); return; } Sound.fx('page'); document.body.classList.remove('sleep'); flash('#e8323c'); say('P1: NEW INCIDENT ' + LEVELS[L.i + 1].id, L.BED + .4, 6.3, 9); neo.awoken = true; siem('pager', 'P1 opened. assigned to: neo', 'bad'); }
@@ -680,7 +771,7 @@ function report() {
   $('r-conf').textContent = `We assess with ${conf} confidence that it was ${L.apt.name}.`;
   $('r-note').textContent = pct < 35 ? 'You caught them, but the evidence would fit on a napkin. Legal has questions.' : pct < 70 ? 'Decent timeline. Three gaps, all of them named "logging was disabled".' : 'Complete timeline. Nobody will read it, but it is beautiful.';
   const contained = Math.round(100 * S.caught / Math.max(1, L.totalFoes));
-  $('r-list').innerHTML = [['Logs collected', `${S.logs} of ${L.totalLogs}`], ['Bad ideas contained', `${S.caught} of ${L.totalFoes} (${contained}%)`], ['Detections fired', S.detections], ['Longest correlation', S.bestStreak + ' logs'], ['Capture', L.boss ? (S.bossCaged ? 'Caged, then revoked' : 'Key revoked') : S.tackle ? 'Direct tackle' : Math.round(S.height * 100) + '% up the mast'], ['SLA bonus', '+' + bonus], ...(L.theme === 'mirc' ? [['Wrong leads', S.wrongLeads]] : []), ['Times owned', S.deaths]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('r-list').innerHTML = [['Logs collected', `${S.logs} of ${L.totalLogs}`], ['Bad ideas contained', `${S.caught} of ${L.totalFoes} (${contained}%)`], ['Detections fired', S.detections], ['Longest correlation', S.bestStreak + ' logs'], ['Capture', L.boss?.office ? (S.bossCaged ? 'Caged, then closed' : 'Task ended') : L.boss ? (S.bossCaged ? 'Caged, then revoked' : 'Key revoked') : S.tackle ? 'Direct tackle' : Math.round(S.height * 100) + '% up the mast'], ['SLA bonus', '+' + bonus], ...(L.theme === 'inbox' ? [['Copies sent', S.replies]] : []), ...(L.theme === 'mirc' ? [['Wrong leads', S.wrongLeads]] : []), ['Times owned', S.deaths]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   $('r-next').textContent = personalize(L.next); const nx = LEVELS[L.i + 1]; $('nextBtn').hidden = !nx; if (nx) $('nextBtn').textContent = `Next: ${nx.id} ${nx.name}`; $('r-score').textContent = S.score.toLocaleString('en'); $('r-best').textContent = isBest ? 'New personal best' : 'Best ' + best.toLocaleString('en'); show('report'); (nx ? $('nextBtn') : $('againBtn')).focus({ preventScroll: true });
 }
 
@@ -688,7 +779,7 @@ function report() {
 function step(dt = DT) {
   S.t += dt; S.streakT -= dt;
   if (S.mode === 'play') {
-    S.time -= dt; if (S.time < 100 && !S.warned) { S.warned = true; Sound.fx('warn'); float('SLA BREACH IMMINENT', neo.x, neo.y + 3, '#ff8a8a', 2, 36); } if (S.time <= 0) die('SLA breached. a VP is typing...');
+    S.time -= dt; if (S.time < (L.limit ? 15 : 100) && !S.warned) { S.warned = true; Sound.fx('warn'); float(L.limit ? 'REBOOT IN 15 SECONDS' : 'SLA BREACH IMMINENT', neo.x, neo.y + 3, '#ff8a8a', 2, 36); } if (S.time <= 0) die(L.limit ? 'Windows restarted without saving your work' : 'SLA breached. a VP is typing...');
     if (S.mode === 'play') stepLifts(dt); if (S.mode === 'play') stepNeo(dt); if (boss && S.mode === 'play') stepBoss(dt); if (S.mode === 'play') { stepThings(dt); stepApt(dt); }
     for (const e of foes) if (S.mode === 'play' || e.dead) stepFoe(e, dt); foes = foes.filter(e => !e.gone); tuneMusic();
   } else if (S.mode === 'dying') { const k = dt * .38; neo.vy -= 38 * k; neo.y += neo.vy * k; if (S.t > 3.3 || S.t > .8 && press.j) { document.body.classList.remove('owned'); if (S.lives > 0) respawn(); else { S.mode = 'done'; Sound.fx('over'); $('o-score').textContent = S.score.toLocaleString('en'); $('snapBtn').textContent = S.check ? 'Restore from snapshot' : 'Restore from tape'; $('overAgain').hidden = !S.check; show('over'); } } }
@@ -762,6 +853,7 @@ function draw(dt, a = 1) {
   hud(); renderer.render(scene, camera);
 }
 function resize() {
+  if (apps[themeName]) $('desktop').style.setProperty('--top', $('hud').offsetHeight + 'px');
   if (themeName === 'mirc') $('client').style.setProperty('--hud', $('hud').offsetHeight + 'px');
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h;
   const title = !$('title').hidden, short = h <= 520 && w > h;
@@ -854,7 +946,7 @@ if (document.fullscreenEnabled) {
 function dropInput() { held.clear(); stickEnd(); jumps.clear(); $('tJump').classList.remove('on'); for (const k in keys) keys[k] = 0; }
 function toggleMute() { Sound.mute(!Sound.muted); $('mute').textContent = Sound.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', Sound.muted); }
 $('mute').onclick = e => { toggleMute(); e.currentTarget.blur(); }; $('pauseBtn').onclick = e => { e.currentTarget.blur(); pause(true); }; $('resume').onclick = () => pause(false);
-$('levels').innerHTML = LEVELS.slice(1).map((l, i) => `<button data-start="${i + 1}" title="${l.name}" aria-label="${l.id} ${l.name}">${l.id}</button>`).join('');
+$('levels').innerHTML = LEVELS.map((l, i) => `<button data-start="${i}" title="${l.name}" aria-label="${l.id} ${l.name}">${l.id}</button>`).join('');
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   const panel = $(b.dataset.open);
   if (panel.id === 'scores') Scores.open(S.mode === 'done' ? { score: S.score, level: L.id, hero: player } : null);

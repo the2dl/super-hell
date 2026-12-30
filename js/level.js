@@ -1,4 +1,4 @@
-// World 1. Coordinates are tiles: x to the right, y up, ground surface at y = 2.
+// Coordinates are tiles: x to the right, y up, ground surface at y = 2.
 const Level = (() => {
   const H = 16;
 
@@ -6,6 +6,7 @@ const Level = (() => {
 
   // What they say. Tiers run from mildly annoying to career-ending.
   const FOES = {
+    reply: { name: 'Reply All', threat: 3, pts: 250, how: 'Stomp to delete. Touch the side and it sends two copies.', say: ['please remove me', 'unsubscribe', 'why am I on this list?', 'stop replying all', 'thanks!', 'looping in Legal'] },
     exception: { name: 'The Exception', threat: 1, pts: 100, how: 'Slow. Stomp it.', say: ['did you open an exception for that?', 'there is an exception on file', 'can we just allowlist it?', 'it is only temporary (since 2019)', 'who approved this exception?', 'the vendor requires Everyone: Full Control', 'just disable the sensor on that box', 'it is a compensating control', `exception renewed through ${NEXT_YEAR + 4}`] },
     optimist: { name: 'The Optimist', threat: 2, pts: 200, how: 'Turns around to follow you.', say: ["RCE isn't so bad", "it's only internal", "nobody would ever find that", "we have a WAF for that", "it's behind the VPN", 'attackers would need internet access', 'we are too small to be a target', 'it is only a medium', 'we passed the audit though', 'nobody clicks those'] },
     cve: { name: 'Unpatched CVE', threat: 2, pts: 200, how: 'Stomp, then kick the shell.', say: ['CVSS 9.8, no patch', 'the patch breaks the app', 'PoC is on GitHub', 'accepted risk', `we can't roll that patch until Q3 of ${NEXT_YEAR}`, 'we patched it. in dev.', 'actively exploited (allegedly)', 'the vendor went out of business'] },
@@ -171,6 +172,7 @@ ai.agent|final reasoning: "seemed fine"`);
     const roof = (a, b, y = 12) => { for (let x = a; x <= b; x++) for (let i = y; i < H + 3; i++) { set(x, i, '#'); L.roof.push([x, i]); } };
     // x is the left edge, y the surface. It travels dx / dy tiles and back every `t` seconds.
     const lift = (x, y, w, dx, dy, t = 5, phase = 0) => L.lifts.push({ x0: x, y0: y, w, dx, dy, t, phase });
+    const link = (x, y, w) => L.lifts.push({ x0: x, y0: y, w, link: true });
     const spot = (x, y, w = 3, tag = 'SPOT') => L.lifts.push({ x0: x, y0: y, w, dx: 0, dy: 0, t: 1, phase: 0, spot: true, tag });
     const fill = (a, b) => { floor(a, b); roof(a, b, 2); };           // solid rock between two hosts
     const ticket = (x, y) => L.tickets.push({ x: x + .5, y });
@@ -183,7 +185,7 @@ ai.agent|final reasoning: "seemed fine"`);
       plat(V + 6, 5, 9); line(V + 6, 2.4, 9); line(V + 6, 6.4, 9); line(V + 7, 7.8, 7); line(V + 8, 9.2, 5);
       pipe(V + 17, 2, { warp: back, out: true });
     };
-    return { fill, ticket, gate, set, hard, col, plat, A, B, pipe, log, line, arc, foe, floor, pit, roof, lift, spot, bar, stairs, vault };
+    return { fill, ticket, gate, set, hard, col, plat, A, B, pipe, log, line, arc, foe, floor, pit, roof, lift, link, spot, bar, stairs, vault };
   };
 
   const LEVELS = [
@@ -314,7 +316,7 @@ ai.agent|final reasoning: "seemed fine"`);
     { id: '2-1', name: 'Wrong Channel', blurb: 'Read the chat. Follow three leads. One bad tip and you’re back at #help.', theme: 'mirc',
       desk: 'READ THE CHAT\nPICK A LEAD', W: 192, END: 192, CHECK: 147, POLE: 172, BED: 183, trout: true,
       apt: { name: 'xX_Gh0st_Xx', brag: 'u have no proof', excuse: 'my little brother was on the computer', reply: 'he has a very consistent typing speed' },
-      bed: 'AWAY\n(sleeping)', next: 'Case closed. You have been idle for 0 seconds.', fall: 'disconnected (connection reset by peer)', signs: [],
+      bed: 'AWAY\n(sleeping)', next: 'Trace complete. Someone just picked up the phone.', fall: 'disconnected (connection reset by peer)', signs: [],
       story: lines(`mIRC|connecting to irc.hell.example
 identd|no response. trying anyway
 ChanServ|welcome back, neo
@@ -368,13 +370,116 @@ printer|PC LOAD LETTER`),
         A(103, 5, 'query'); plat(106, 4, 4); foe('eggdrop', 107, 5); foe('exception', 112);
         A(151, 5, 'power'); line(150, 3, 6); foe('xdcc', 155); stairs(156);
       } },
+
+    { id: '2-2', name: 'Dial-Up Disaster', theme: 'dial', music: 'irc', blurb: 'When the phone rings, get off the green platforms.',
+      desk: 'ONE PHONE LINE.\nSIX ROOMMATES.', W: 152, END: 152, CHECK: 68, POLE: 131, BED: 142,
+      apt: { name: 'The Line Tap', brag: 'can you hear me now?', excuse: 'I only needed the phone for a minute', reply: 'that was three hours ago' },
+      bed: 'ON HOLD', next: 'Connection restored. You have 4,096 unread messages.', fall: 'lost carrier while somebody ordered pizza',
+      signs: [], story: lines(`modem|ATDT 555-0199
+modem|CONNECT 56000
+isp|actual speed: 14400
+kitchen|someone picked up the extension
+modem|NO CARRIER
+isp|please visit our website for offline help
+modem|redial attempt 61
+billing|this is a long distance call
+roommate|are you STILL on the internet?
+operator|please deposit another 25 cents`),
+      make({ floor, pit, link, line, arc, foe, A, B, stairs, plat }) {
+        floor(0, 151);
+        A(9, 5, 'coffee'); B(10, 5); A(11, 5); line(12, 3, 5);
+        pit(19, 28, true); link(20, 3, 4); link(25, 3, 4); arc(19, 5, 10, 1.4);
+        foe('exception', 37); A(36, 5, 'power'); plat(40, 4, 4); line(40, 5.5, 4);
+        pit(47, 60, true); link(47, 3, 4); link(52, 5, 4); link(57, 3, 4);
+        arc(47, 5, 13, 3); line(64, 3, 4);
+        A(72, 5, 'power'); foe('optimist', 79); A(78, 5, 'energy');
+        pit(83, 93, true); link(83, 3, 4); link(89, 4, 4); arc(83, 5, 11, 2);
+        plat(95, 4, 4); line(95, 5.5, 4); foe('eggdrop', 102);
+        pit(104, 114, true); link(104, 4, 4); link(110, 3, 4); arc(104, 6, 10, 1.6);
+        stairs(116);
+      } },
+
+    { id: '2-3', name: 'Reply All', theme: 'inbox', music: 'hold', blurb: 'Stomp envelopes to delete them. Brush past one and everyone gets a copy.',
+      desk: 'RE: RE: RE:\nPLEASE REMOVE ME', W: 156, END: 156, CHECK: 70, POLE: 136, BED: 147,
+      apt: { name: 'The List Owner', brag: 'adding the whole company for visibility', excuse: 'I thought it was BCC', reply: 'so did all 8,000 of us' },
+      bed: 'INBOX ZERO', next: 'Thread muted. One message got through. A mandatory update.', fall: 'moved to Deleted Items',
+      signs: [], story: lines(`mail|subject: missing blue mug
+mail|to: all employees
+reply|not mine
+reply|please stop replying all
+reply|agree with previous reply all
+mail|server storage 87% full
+reply|who added the board?
+attachment|image001.gif (company logo)
+mail|server storage 99% full
+facilities|mug located in dishwasher
+reply|which dishwasher?`),
+      make({ floor, pit, A, B, foe, line, arc, pipe, stairs, plat, lift }) {
+        floor(0, 155); A(9, 5, 'coffee'); line(10, 3, 4); foe('reply', 20);
+        pipe(24, 2); arc(21, 4, 8, 2); A(30, 5, 'power'); B(31, 5); foe('reply', 36);
+        plat(40, 4, 7); line(40, 5.5, 7); foe('reply', 45, 5); foe('meeting', 49, 7);
+        pit(52, 55); arc(50, 4.5, 8, 1.6); foe('reply', 62); A(65, 5, 'query');
+        A(74, 5, 'power'); line(76, 3, 6); foe('reply', 82); foe('reply', 86); pipe(88, 3);
+        pit(94, 102); lift(94, 3, 4, 5, 2, 4); arc(93, 5.5, 11, 1.7);
+        A(106, 5, 'pto'); foe('reply', 110); foe('reply', 113); foe('reply', 117); line(110, 3, 9);
+        stairs(121);
+      } },
+
+    { id: '2-4', name: 'Windows Update', theme: 'update', music: 'subnet', limit: 75, blurb: '75 seconds to stop the reboot. The last 1% takes forever. Almost.',
+      desk: 'RESTART NOW\nOR NOW?', W: 176, END: 176, CHECK: 81, POLE: 155, BED: 166,
+      apt: { name: 'The Forced Restart', brag: 'saving your work is optional', excuse: 'you agreed to this in 1998', reply: 'I was clicking next' },
+      bed: 'SLEEP MODE', next: 'Reboot postponed. Your office assistant has offered to help.', fall: 'failed to install gravity driver',
+      signs: [], story: lines(`setup|checking for updates
+setup|installed a newer update checker
+setup|checking for updates again
+driver|mouse not found. click OK
+setup|time remaining: 2 minutes
+setup|time remaining: 17 hours
+desktop|your wallpaper has been reset
+setup|please insert disc 2 of 1
+setup|rolling back rollback
+setup|do not turn off your computer`),
+      make({ floor, pit, A, B, foe, line, arc, pipe, stairs, plat, bar, spot }) {
+        floor(0, 175); A(9, 5, 'coffee'); A(12, 5, 'energy'); line(13, 3, 6); foe('exception', 21);
+        pit(25, 27); arc(23, 4, 7, 2); pipe(34, 2); foe('optimist', 41);
+        plat(45, 4, 6); line(45, 5.4, 6); bar(53, 6, 4, 1.8); A(57, 5, 'power');
+        pit(62, 72); spot(62, 3, 4, 'PATCH'); spot(68, 4, 4, 'PATCH'); arc(62, 5, 11, 2.2);
+        A(85, 5, 'power'); B(86, 5); A(87, 5, 'energy'); line(90, 3, 6); foe('cve', 98);
+        pipe(102, 3); arc(100, 5, 7, 2); bar(111, 5, 4, -1.6); foe('exception', 117);
+        pit(121, 125); arc(119, 4, 9, 2); A(130, 5, 'pto'); foe('exec', 136); line(133, 3, 6);
+        stairs(140);
+      } },
+
+    { id: '2-5', name: 'End Task', theme: 'office', music: 'prod', blurb: 'AutoSave has gone rogue. Dodge the disks and hit END TASK across the bridge.',
+      desk: 'DOCUMENT1\n(NOT RESPONDING)', W: 154, END: 154, CHECK: 91, POLE: 999, BED: 145,
+      boss: { office: true, from: 115, to: 130, button: 132, wake: 108,
+        taunts: ['It looks like you are trying to quit.', 'I saved over your backup!', 'Would you like help losing your work?', 'I moved your files to the Recycle Bin.', 'Undo has been disabled for your convenience.'] },
+      apt: { name: 'AutoSave' }, bed: 'SAFE MODE', next: 'World 2 contained. It is now safe to turn off your computer.', fall: 'dragged into the Recycle Bin',
+      signs: [], story: lines(`office|starting AutoSave
+office|recovered 61 documents
+office|all named Untitled
+assistant|removed unnecessary formatting
+assistant|removed necessary formatting
+assistant|added a pie chart
+office|cannot save. disk full
+assistant|freeing space by deleting originals
+office|undo history cleared
+assistant|you are welcome`),
+      make({ floor, pit, A, B, foe, line, arc, pipe, plat, bar, lift }) {
+        floor(0, 153); A(9, 5, 'coffee'); B(10, 5); line(11, 3, 5); foe('reply', 20); pipe(24, 2);
+        A(29, 5, 'power'); bar(35, 5, 4); foe('auditor', 41);
+        pit(46, 56); lift(46, 3, 4, 7, 2, 4.8); arc(45, 5.6, 13, 1.8);
+        A(61, 5, 'power'); plat(65, 4, 6); line(65, 5.5, 6); foe('reply', 69, 5);
+        foe('meeting', 74, 6); bar(79, 6, 4, -1.8); line(82, 3, 6);
+        A(96, 5, 'coffee'); A(100, 5, 'edr'); line(102, 3, 7); pit(115, 130, true);
+      } },
   ];
 
   function build(i) {
     const D = LEVELS[i];
     const L = { ...D, i, H, VAULT: Infinity, solid: Array.from({ length: D.W }, () => Array(H + 6).fill(null)), blocks: [], logs: [], foes: [], pipes: [], pits: [], hard: [], ground: [], roof: [], lifts: [], bars: [], tickets: [], gate: null };
     D.make(tools(L));
-    L.zones = D.zones || [{ a: 0, b: L.END - 1, theme: L.theme }, { a: L.VAULT, b: L.VAULT + 20, theme: L.theme, music: 'vault' }];
+    L.zones = D.zones || [{ a: 0, b: L.END - 1, theme: L.theme, music: L.music }, { a: L.VAULT, b: L.VAULT + 20, theme: L.theme, music: 'vault' }];
     L.totalLogs = L.logs.length + L.blocks.reduce((n, b) => n + (b.has === 'log' ? b.n : 0), 0);
     L.totalFoes = L.foes.length + L.pipes.filter(p => p.phish).length;
     return L;

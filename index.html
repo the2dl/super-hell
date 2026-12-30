@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Super Hell</title>
-<meta name="claude:search" content="A side-scrolling voxel platform game about incident response. You play Neo or Trinity, an exhausted responder who jumps on bad security ideas, collects logs as evidence, drinks coffee and tracks attackers across six levels, including a rogue AI boss and a Windows IRC investigation. Retro pixel look, server racks in hell, a 1990s IRC client, an underground network, the cloud and production, with chiptune music. A cybersecurity parody of classic 1980s platformers.">
+<meta name="claude:search" content="A side-scrolling voxel platform game about incident response. You play Neo or Trinity, an exhausted responder who jumps on bad security ideas, collects logs as evidence, drinks coffee and tracks attackers across ten levels, including a rogue AI boss and a Windows IRC investigation. Retro pixel look, server racks in hell, a 1990s IRC client, an underground network, the cloud and production, with chiptune music. A cybersecurity parody of classic 1980s platformers.">
 <meta name="description" content="Your responder has been fighting AI attacks for two months and has slept for some of it. The pager just went off.">
 <link rel="icon" type="image/png" href="favicon.png">
 <!-- Link preview. The image uses the pages.dev address so it works whichever domain is shared. -->
@@ -289,6 +289,50 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
 @media(max-width:760px){.tools #h-best{display:none}.tools{gap:5px}.tools button{padding:5px 8px;font-size:19px}}
 @media(max-width:360px){.tools button{font-size:17px;padding:4px 6px}}
 @media(max-height:520px){.tools #h-best{display:none}}
+/* World 2 desktops */
+#desktop{position:fixed;inset:0;padding:var(--top,80px) 2vw 0;font:clamp(14px,2.2vh,23px)/1.35 Tahoma,Arial,sans-serif;color:#101225;background:#007a7d;pointer-events:none}
+#desktop .window{margin:1vh auto 0;background:silver;padding:3px;border:3px outset #eee;box-shadow:5px 5px #0005}
+#desktop .caption{display:flex;justify-content:space-between;color:white;font-weight:bold;background:linear-gradient(90deg,navy,#168bd1);padding:2px 6px}
+#desktop .caption b{background:silver;border:2px outset white;line-height:1;color:black}
+#desktop :where(.window>div:not(.caption)){display:none}
+#desktop[data-app=dial] .dialer,#desktop[data-app=inbox] .mailbox,#desktop[data-app=update] .installer,#desktop[data-app=office] .document{display:block}
+#desktop[data-app=dial] .window,#desktop[data-app=update] .window{width:min(550px,94vw);text-align:center}
+.dialer,.installer{padding:1vh 4% 1.6vh}
+#carrier,#percent{font-size:1.22em;color:navy}
+.connection{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+.connection i{width:2.4em;height:1.65em;background:#004874;border:4px outset white;box-shadow:0 3px #555}
+.connection span{width:30%;border-top:5px dotted #008258}
+#desktop[data-line=ring] .connection span{border-color:#e15700}
+#desktop[data-line=off] .connection span{border-color:transparent}
+#desktop:not([data-line=on]) #carrier{color:#a9001f}
+#desktop[data-app=inbox]{background:#446891}
+.toolbar{padding:4px 10px;white-space:nowrap;overflow:hidden;border-bottom:2px groove white}
+.letters{background:#f2f4ff;border:3px inset white;min-height:75vh;color:#777f99}
+.letters>*{display:block;padding:3px 9px;border-bottom:1px solid #bdc5da;white-space:nowrap;overflow:hidden}
+#copies{background:#15297a;color:white}
+#desktop[data-app=update]{background:linear-gradient(#061960,#244bb7 65%,#557cd8)}
+.track{border:2px inset white;height:1.25em;margin:6px 0}
+#progress{height:100%;background:repeating-linear-gradient(90deg,navy 0 12px,transparent 12px 15px)}
+#desktop[data-app=office]{background:#513168}
+#desktop[data-app=office] ~ #boss{background:#321c42ee;padding:3px 10px;border:2px solid #d5afff}
+.document{background:#86809a;height:82vh}
+.document .toolbar{background:#ccc}
+.document article{width:min(85%,740px);margin:2vh auto;background:#fff9e9;box-shadow:5px 5px #0005;height:100%;padding:2vh 4vw;color:#776578;font:1.1em Georgia,serif}
+.document strong{font-size:1.6em}
+.document em{display:inline-block;color:#c96374;border:3px solid;margin:1vh 0;padding:4px;transform:rotate(-5deg)}
+@media(max-height:520px){
+  #desktop{font-size:13px}
+  #desktop .window{margin:0}
+  .connection,.dialer>div:last-child,.mailbox .toolbar{display:none}
+  .dialer,.installer{padding:1px}
+  .track{height:9px;margin:1px 5px}
+}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#levels button[data-start="5"],#levels button[data-start="5"] ~ button{background:var(--mint);box-shadow:inset -3px -3px #409780,inset 3px 3px white,0 3px var(--ink)}
+#levels button:hover,#levels button:focus-visible{background:var(--gold)!important}
+@media(max-height:520px){#title .launch{margin-top:4vh}#levels button{min-height:34px;padding:2px 7px;font-size:20px}}
+@media(max-width:580px) and (orientation:portrait){#title .launch{gap:12px}#levels button{min-height:38px}#title header p{margin:3vh auto 2vh}}
+@media(max-width:580px) and (max-height:620px) and (orientation:portrait){#title header p{display:none}#title .launch{margin-top:5vh}}
 </style>
 </head>
 <body>
@@ -307,6 +351,37 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
     </div>
   </main>
 </div>
+<div id="desktop" hidden aria-hidden="true">
+  <div class="window">
+    <div class="caption"><span id="appName"></span><b>_ □ ×</b></div>
+    <div class="dialer">
+      <div class="connection"><i></i><span></span><i></i></div>
+      <strong id="carrier"></strong>
+      <div>SuperNet 56K • 555-0199</div>
+    </div>
+    <div class="mailbox">
+      <div class="toolbar">✉ New　 ↩ Reply　 ↪ Forward　 ✖ Delete</div>
+      <div class="letters">
+        <strong id="copies"></strong>
+        <div>Facilities　　Missing blue mug</div>
+        <div>All Staff　　 RE: Missing blue mug</div>
+        <div>Finance　　 RE: RE: Missing blue mug</div>
+        <div>All Staff　　 PLEASE STOP REPLYING ALL</div>
+        <div>Legal　　　 Unsubscribe</div>
+        <div>IT Support　 Mailbox full</div>
+      </div>
+    </div>
+    <div class="installer">
+      <strong id="percent"></strong>
+      <div class="track"><div id="progress"></div></div>
+      <div id="reboot"></div>
+    </div>
+    <div class="document">
+      <div class="toolbar">File　Edit　View　Insert　Format　Tools　Help</div>
+      <article><strong>Incident report</strong><br>Prepared by AutoSave<br><em>DO NOT DISTRIBUTE</em></article>
+    </div>
+  </div>
+</div>
 <canvas id="view" tabindex="-1" aria-label="Super Hell game view"></canvas>
 <div id="flash"></div>
 <div id="hud">
@@ -318,7 +393,7 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
   <nav><button id="mute" aria-pressed="false">Sound on</button><button id="pauseBtn">Pause</button></nav>
 </div>
 <div id="buffs"></div>
-<div id="boss" hidden>Context window<span><i id="bossBar"></i></span></div>
+<div id="boss" hidden><b id="bossName">Context window</b><span><i id="bossBar"></i></span></div>
 <div id="card" aria-hidden="true"><b id="c-id"></b><strong id="c-name"></strong><span id="c-blurb"></span></div>
 <div id="toast" aria-hidden="true"><strong id="t-name"></strong><span id="t-sub"></span></div>
 <div id="ircbar" aria-hidden="true">[<b id="irc-t">03:14</b>] [<b id="nick">neo</b>(+i)] [2:<b>HELLnet/#hell</b>(+nt)] [Act: <em>3</em>,<b>5</b>] [Lag: 61 days]</div>
@@ -332,7 +407,7 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
     <p><span id="responder">neo</span> has been fighting AI attacks for two months and has slept for some of it. The pager just went off.</p>
     <div class="launch">
       <button id="go" data-start="0" disabled>Waking up...</button>
-      <nav id="levels" aria-label="Jump to a later level"></nav>
+      <nav id="levels" aria-label="Choose a level"></nav>
     </div>
   </header>
   <nav class="tools">

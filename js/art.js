@@ -97,6 +97,19 @@ const Art = (() => {
     bill: [ // Cloud Bill, inbound
       '....kkkkkkkkkk..', '..kkBBBBBBBBBkc.', '.kBBBBBBBBBBBkcc', 'kBBwwBBBFBBBBkcc', 'kBwwkBBFFFBBBkcc', 'kBwwkBFBFBBBBkcc', 'kBBwwBBFFFBBBkcc', 'kBBBBBBBFBFBBkcc', 'kwkwkBBFFFBBBkcc', '.kwkwBBBFBBBBkcc', '..kkBBBBBBBBBkc.', '....kkkkkkkkkk..'],
     pager: ['kkkkkkk', 'kFFFFFk', 'kFrFrFk', 'kFFFFFk', 'kkkkkkk', 'keekCCk', 'kkkkkkk'],
+    reply: [
+      '...rrrrrr...', '..rwwwwwwr..', '.rwwwwwwwwr.', 'rwwwwwwwwwwr',
+      'BByyyyyyyyBB', 'ByByyyyyyByB', 'ByyByyyyByyB', 'ByyyByyByyyB',
+      'ByyyyBByyyyB', 'ByykkBykkyyB', 'ByyykyykyyyB', 'BBBBBBBBBBBB'],
+    autoSave: [
+      '....qq......qq....', '.....qq....qq.....', '......qqqqqq......',
+      '..VVVVVVVVVVVVVV..', '.VqqqccccccccqqqV.', '.VqqqccVVVcccqqqV.',
+      '.VqqqccVVVcccqqqV.', '.VqqqccccccccqqqV.', '.VqqqqqqqqqqqqqqV.',
+      '.VqWWWWWWWWWWWWqV.', 'VVqWWkkWWWWkkWWqVV', 'yVqWwkkwWWwkkwWqVy',
+      'yVqWWWWWWWWWWWWqVy', '.VqWbbWWWWWWbbWqV.', '.VqWWWkWWWWkWWWqV.',
+      '.VqWWWWkkkkWWWWqV.', '.VqWWWWWWWWWWWWqV.', '.VqBBBBBBBBBBBBqV.',
+      '.VVVVVVVVVVVVVVVV.', '...VVV......VVV...', '..yyyy......yyyy..'],
+    disk: ['qqccccqq','qqcVVcqq','qqccccqq','qqqqqqqq','qWWWWWWq','qWBBBBWq','qWWWWWWq','VVVVVVVV'],
     boss: [ // the model that started all of this
       '....F....F....F.....', '....FF..FFF..FF.....', '....FFFFFFFFFFF.....', '....FeFFFqFFFeF.....', '...cccccccccccccc...', '..cwwwwwwwwwwwwwwc..', '.cwwwwwwwwwwwwwwwwc.', '.cwVVVVVVVVVVVVVVwc.',
       'ccwVkVVVVVVVVVVkVwcc', 'cCwVqkkVVVVVVkkqVwCc', 'cCwVqqqkVVVVkqqqVwCc', 'cCwVqwqqVVVVqwqqVwCc', 'ccwVqqqqVVVVqqqqVwcc', '.cwVVVVVVVVVVVVVVwc.', '.cwVwVwVwVwVwVwVVwc.', '.cwVwwwwwwwwwwwwVwc.', '.cwVVwVwVwVwVwVVVwc.',

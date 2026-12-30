@@ -12,6 +12,13 @@ World 1 takes you from **Day 61** through **Red Team**, **The Subnet**, and **Th
 
 **World 2 starts with 2-1, Wrong Channel.** Follow three leads through a Windows IRC client. Read the highlighted chat, jump onto the matching pipe, and press down. A wrong lead sends you back to #help with your evidence intact. Pipe labels shuffle each time you start a new case.
 
+| Level | What to watch for |
+| --- | --- |
+| 2-2 · Dial-Up Disaster | Green platforms turn orange when the phone rings. Reach solid ground before the connection drops. |
+| 2-3 · Reply All | Stomp envelopes to delete them. A side collision spawns two copies. |
+| 2-4 · Windows Update | Reach the uplink in 75 seconds. The progress bar hangs at 99%, but the clock keeps ticking. |
+| 2-5 · End Task | Dodge AutoSave’s flying disks and hit End Task across the bridge. Contain AutoSave first for extra points. |
+
 ## Controls
 
 | Action | Keyboard |
@@ -51,7 +58,7 @@ wrangler d1 execute super-hell-scores --local --file schema.sql
 wrangler pages dev . --ip 127.0.0.1
 ```
 
-The API tests use Node.js 22.13 or later. Run `node --test tests/scores.test.mjs`.
+The map and API tests use Node.js 22.13 or later. Run `node --test tests/*.test.mjs`.
 
 ## Change the game
 

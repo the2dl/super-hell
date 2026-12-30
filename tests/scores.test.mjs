@@ -49,3 +49,12 @@ test('reject invalid entries and return only the ten highest scores', async t =>
   for (let i = 1; i <= 12; i++) await post({ tag: String.fromCharCode(64 + i), score: i });
   assert.deepEqual((await top()).map(r => r.score), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
 });
+
+test('the leaderboard accepts every World 2 level', async t => {
+  const { post, top } = board(t);
+  for (let i = 1; i <= 5; i++) {
+    const level = '2-' + i;
+    assert.equal((await post({ level, score: 1000 * i })).status, 200);
+    assert.equal((await top())[0].level, level);
+  }
+});
