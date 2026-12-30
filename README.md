@@ -8,7 +8,9 @@ The pager went off. Again. It’s day 61 of an incident, and someone just said �
 
 Super Hell is a side-scrolling platformer about incident response. Pick Neo or Trinity, jump on bad security advice, and collect logs. Every 15 logs fires a detection that can take out nearby threats. Coffee lets you take a hit. Approved PTO makes you untouchable for ten seconds.
 
-Five levels take you from **Day 61** through **Red Team**, **The Subnet**, and **The Cloud** to **Production**, where it’s Friday at 16:58 and someone just deployed.
+World 1 takes you from **Day 61** through **Red Team**, **The Subnet**, and **The Cloud** to **Production**, where it’s Friday at 16:58 and someone just deployed.
+
+**World 2 starts with 2-1, Wrong Channel.** Follow three leads through a Windows IRC client. Read the highlighted chat, jump onto the matching pipe, and press down. A wrong lead sends you back to #help with your evidence intact. Pipe labels shuffle each time you start a new case.
 
 ## Controls
 

@@ -6,7 +6,7 @@ const DT = 1 / 60, GRAV = 40, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), 
 const FONT = '"Jersey 10", "Courier New", monospace';
 
 // ---------------------------------------------------------------- scene
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const sky = stops => Art.tex(4, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); stops.forEach(c => s.addColorStop(...c)); g.fillStyle = s; g.fillRect(0, 0, w, h); }, 256);
@@ -14,6 +14,7 @@ const THEMES = {
   hell: { sky: sky([[0, '#3d0a2b'], [.3, '#8d1638'], [.55, '#dd3b37'], [.75, '#ff8440'], [1, '#ffc061']]), fog: 0xe2503a, hemi: [0xffe2cf, 0x8a2f4a, 2.1], sun: 2.3, tiles: ['top', 'dirt', 'hard'], back: ['racks', 'peaks', 'smoke', 'lava'], ember: 0xffd58a, pipe: 0x1fb5a8 },
   subnet: { sky: sky([[0, '#071a24'], [1, '#14455a']]), fog: 0x0f3444, hemi: [0xd8fbff, 0x1f5a6b, 2], sun: 1.7, tiles: ['subTop', 'subDirt', 'subHard'], back: ['subWall'], ember: 0x7dffcf, pipe: 0xff8a3c },
   cloud: { sky: sky([[0, '#2f7fd6'], [.45, '#7cc0f2'], [.75, '#ffe3cf'], [1, '#ffc7a8']]), fog: 0xbfe0f7, hemi: [0xffffff, 0xa9c4ea, 2.5], sun: 2.2, tiles: ['cloudTop', 'cloudDirt', 'cloudHard'], back: ['fluff'], ember: 0xffffff, pipe: 0x2a66d9 },
+  mirc: { sky: null, fog: 0xe7efff, hemi: [0xffffff, 0xb5c0ef, 2], sun: 1.9, tiles: ['winTop', 'winDirt', 'winTop'], back: [], ember: 0xffffff, pipe: 0x284bd4 },
   irc: { sky: sky([[0, '#000000'], [1, '#0b0b2e']]), fog: 0x05050f, hemi: [0xe8ecff, 0x3a3a8a, 2.2], sun: 1.9, tiles: ['ircTop', 'ircDirt', 'ircHard'], back: ['ircWall'], ember: 0x55ffff, pipe: 0xc030c0 },
   corp: { sky: sky([[0, '#5d5a48'], [1, '#a99a74']]), fog: 0x8d8264, hemi: [0xfffbe8, 0x7a7258, 2.1], sun: 1.6, tiles: ['corpTop', 'corpDirt', 'corpHard'], back: ['corpWall'], ember: 0xfff6d8, pipe: 0x3a6ea5 },
   prod: { sky: sky([[0, '#0d060c'], [.55, '#3a0b16'], [.8, '#b3261f'], [1, '#ff7a2a']]), fog: 0x5a0f17, hemi: [0xffd9c4, 0x7a1f28, 1.9], sun: 1.9, tiles: ['prodTop', 'prodDirt', 'prodHard'], back: ['prodWall', 'lava'], ember: 0xff7a2a, pipe: 0x7d5a69 },
@@ -110,9 +111,32 @@ function buildIrc() {
   for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(27, 13.5), new THREE.MeshBasicMaterial({ map: t, fog: false, color: 0x8c8c9c })); m.position.set(40 + i * 27.2, 7.2, -5); back.ircWall.add(m); }
 }
 let theme, themeName, zone;
+function announce(title, message) {
+  $('t-name').textContent = title;
+  $('t-sub').textContent = message;
+  const c = $('toast');
+  c.classList.remove('go');
+  void c.offsetWidth;
+  c.classList.add('go');
+}
+function showChannel(z) {
+  const i = L.zones.indexOf(z);
+  $('room').textContent = 'mIRC - [' + z.channel + ' on HELLnet]';
+  $('channels').replaceChildren(...L.zones.map(room => {
+    const tab = document.createElement('span');
+    tab.textContent = room.channel;
+    if (room === z) tab.className = 'active';
+    return tab;
+  }));
+  $('topic').textContent = '* ' + player + ' has joined ' + z.channel + ' • Topic: ' + (z.leads ? 'Stand on a pipe and press down to follow a lead.' : 'Nowhere left to run.');
+  $('tip').textContent = (z.leads ? 'Lead ' + (i + 1) + '/3' : '3/3') + ' <@op> ' + z.clue;
+  $('banter').textContent = z.banter;
+}
 function enterZone(z, quiet) {
   zone = z; if (z.theme !== themeName) applyTheme(z.theme); document.body.classList.toggle('irssi', z.theme === 'irc');
-  if (z.sub && !quiet) { $('t-name').textContent = z.name; $('t-sub').textContent = z.sub; const c = $('toast'); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
+  document.body.classList.toggle('mirc', z.theme === 'mirc');
+  if (z.channel) showChannel(z);
+  if (z.sub && !quiet) announce(z.name, z.sub);
 }
 function applyTheme(n) {
   themeName = n; theme = THEMES[n]; scene.background = theme.sky; scene.fog.color.setHex(theme.fog); hemi.color.setHex(theme.hemi[0]); hemi.groundColor.setHex(theme.hemi[1]); hemi.intensity = theme.hemi[2]; sun.intensity = theme.sun;
@@ -228,7 +252,7 @@ function buildWorld() {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(.84, .84, p.h, 20), mats.pipe), r = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, .55, 20), mats.pipeLip), h = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .02, 20), new THREE.MeshBasicMaterial({ color: 0x0c3a3a }));
     for (const m of [c, r]) m.castShadow = m.receiveShadow = true;
     add(c, p.x + 1, 2 + p.h / 2); add(r, p.x + 1, 2 + p.h - .275); add(h, p.x + 1, 2 + p.h + .005);
-    if (p.warp) add(label(p.tag || (p.out ? 'EXIT\npress down' : '/var/log\npress down'), { bg: '#7dffcf', size: 22, tail: 1 }), p.x + 1, 2 + p.h + 2.1, 1);
+    if (p.warp) p.marker = add(label(p.tag || (p.out ? 'EXIT\npress down' : '/var/log\npress down'), { bg: p.lead ? '#b3ddff' : '#7dffcf', size: 22, tail: 1 }), p.x + 1, 2 + p.h + 2.1, 1);
   }
   for (const l of L.logs) spawnLog(l);
   for (const k of L.tickets) { k.got = false; k.m = add(Art.mesh('ticket', 2, .085), k.x, k.y); }
@@ -308,7 +332,7 @@ function spawnFoes() {
 // `carry` keeps score, lives and power-ups when walking on to the next level.
 function newGame(i = 0, carry = null) {
   levelIdx = i; const kit = carry && { big: neo.big, edr: neo.edr };
-  S = { mode: 'play', score: carry ? carry.score : 0, logs: 0, caught: 0, lives: carry ? carry.lives : 3, time: 300, check: false, streak: 0, streakT: 0, bestStreak: 0, types: {}, detections: 0, t: 0, warned: false, clock: 0, billT: 2, deaths: 0 };
+  S = { mode: 'play', wrongLeads: 0, score: carry ? carry.score : 0, logs: 0, caught: 0, lives: carry ? carry.lives : 3, time: 300, check: false, streak: 0, streakT: 0, bestStreak: 0, types: {}, detections: 0, t: 0, warned: false, clock: 0, billT: 2, deaths: 0 };
   foes = null; items = []; shots = []; bits = []; floats = []; zoom = 1; buildWorld(); placeNeo(5, 2); if (kit) Object.assign(neo, kit); spawnFoes(); logBox.textContent = ''; $('history').replaceChildren();
   siem('pager', `P1 opened: ${L.id} ${L.name}. assigned to: neo`, 'bad'); camX = 9; document.body.classList.remove('sleep', 'owned');
 }
@@ -411,6 +435,34 @@ function respawn() {
 
 // ---------------------------------------------------------------- simulation
 function tuneMusic() { if (S.mode === 'play') Sound.music(neo.pto > 0 ? 'pto' : zone.music || (zone.theme === 'hell' ? 'level' : zone.theme), S.time < 100 ? 1.25 : boss && boss.awake && !boss.dead ? 1.12 : neo.wired > 0 ? 1.15 : 1); }
+function enterPipe(p) {
+  S.mode = 'pipe'; S.t = 0; S.pipe = p;
+  Sound.fx(p.fx || 'pipe');
+  if (p.lead) siem('mIRC', 'Checking lead: ' + p.lead);
+  else siem(p.tag ? 'ssh' : 'vpn.auth', p.tag ? 'connecting: ' + p.tag.split('\n').join(' ').replace(' press down', '') : p.out ? 'session closed' : 'tunnel up. split tunnelling: regrettably');
+}
+function exitPipe(p) {
+  [neo.x, neo.y] = p.warp;
+  neo.vy = 0; S.mode = 'play'; camX = neo.x;
+  if (!p.lead) { Sound.fx('pipe'); return; }
+  neo.ground = false; neo.coy = neo.buf = 0;
+  enterZone(L.zones.find(z => neo.x >= z.a && neo.x <= z.b));
+  if (p.deadEnd) {
+    S.wrongLeads++;
+    if (!p.ruledOut) {
+      p.ruledOut = true;
+      worldG.remove(p.marker);
+      p.marker = add(label(p.lead + '\nDEAD END', { bg: '#ffc0c0', size: 22, tail: 1 }), p.x + 1, 4.1 + p.h, 1);
+    }
+    Sound.fx('warn');
+    announce('WHOOPS, WRONG LEADDD!', p.lead + ' was a dead end. Back to #help!');
+    siem('ChanServ', p.lead + ' ruled out. Rejoining #help.', 'bad');
+  } else {
+    Sound.fx('ticket');
+    siem('ChanServ', p.lead + ' confirmed.', 'good');
+    float('LEAD CONFIRMED', neo.x, neo.y + 1, '#7dffcf');
+  }
+}
 function stepNeo(dt) {
   const n = neo, ax = keys.r && keys.l ? lastDir : keys.r - keys.l, fast = keys.run || n.wired > 0, max = (fast ? 9.4 : 5.9) * (n.wired > 0 ? 1.18 : 1);
   for (const k of ['wired', 'query', 'pto', 'inv', 'throwT']) n[k] = Math.max(0, n[k] - dt);
@@ -445,7 +497,7 @@ function stepNeo(dt) {
   n.idle = ax || !n.ground || press.x || n.wired > 0 ? 0 : n.idle + dt;
   if (n.idle > 5 && (n.idle - 5) % 3 < dt) { Sound.fx('snore'); float('z Z z', n.x + .6, n.y + n.h, '#fff6ea', 1.6, 26); if (Math.random() < .5) float(pick(MUTTER), n.x, n.y + n.h + .8, '#fff0c8', 2.4, 24); }
   if (press.x && n.edr && shots.filter(s => s.mine).length < 3) { const m = L.trout ? Art.mesh('trout', 3, .06) : Art.mesh('packet', 4, .1); add(m, n.x, n.y + 1); shots.push({ mine: true, m, x: n.x + n.dir * .5, y: n.y + .9, vx: n.dir * 13, vy: 0, w: .35, h: .35, t: 1.6 }); n.throwT = .18; Sound.fx(L.trout ? 'slap' : 'throw'); }
-  if (keys.d && n.ground) for (const p of L.pipes) if (p.warp && Math.abs(n.x - p.x - 1) < .65 && Math.abs(n.y - 2 - p.h) < .1) { S.mode = 'pipe'; S.t = 0; S.warp = p.warp; Sound.fx(p.fx || 'pipe'); siem(p.tag ? 'ssh' : 'vpn.auth', p.tag ? `connecting: ${p.tag.split('\n').join(' ').replace(' press down', '')}` : p.out ? 'session closed' : 'tunnel up. split tunnelling: regrettably'); }
+  if (keys.d && n.ground) for (const p of L.pipes) if (p.warp && Math.abs(n.x - p.x - 1) < .65 && Math.abs(n.y - 2 - p.h) < .1) enterPipe(p);
   if (n.y < -1.5) { n.pto = n.inv = 0; die(L.fall); }
   if (!S.check && n.x > L.CHECK - .7 && n.x < L.VAULT) { S.check = true; L.flag.material = matOf(0x7dffcf, true); Sound.fx('snapshot'); float('SNAPSHOT TAKEN', L.CHECK, 6.6, '#7dffcf', 1.6, 32); siem('backup.job', 'snapshot of neo: ok', 'good'); }
   if (n.x > L.POLE - .1 && n.x < L.VAULT) grab();
@@ -617,7 +669,7 @@ function stepWin(dt) {
   if (t > 3.4 && neo.x < L.BED - .9 && S.phase >= 4) { neo.vx = 3.6; neo.x += neo.vx * dt; neo.dir = 1; if (S.phase === 4 && neo.x > P + 5.4) { S.phase = 5; say(final ? 'no more agents' : L.apt.reply, neo.x + 1, 4.1, 1.8); } S.bedT = t; } else if (S.phase >= 4) neo.vx = 0;
   if (S.phase === 5 && neo.x >= L.BED - .9 && t > S.bedT + .3) { S.phase = 6; neo.lying = true; neo.x = L.BED + 1; neo.y = 3.05; L.blanket.visible = true; Sound.fx('lullaby'); document.body.classList.add('sleep'); }
   if (S.phase >= 6) { if (t > S.bedT + 1.4 && (t * 1 | 0) !== S.zz && S.phase === 6) { S.zz = t | 0; float('Z', L.BED + 2.2 + Math.random(), 4, '#fff6ea', 1.6, 34); Sound.fx('snore'); } }
-  if (S.phase === 6 && t > S.bedT + 4.6) { S.phase = 7; if (final) { S.time = Math.max(S.time, 0); float('DO NOT DISTURB: ON', L.BED + 1, 5.6, '#7dffcf', 3, 40); Sound.fx('snapshot'); siem('pager', 'delivery failed. battery removed', 'good'); return; } Sound.fx('page'); document.body.classList.remove('sleep'); flash('#e8323c'); say('P1: NEW INCIDENT ' + LEVELS[L.i + 1].id, L.BED + .4, 6.3, 9); neo.awoken = true; siem('pager', 'P1 opened. assigned to: neo', 'bad'); }
+  if (S.phase === 6 && t > S.bedT + 4.6) { S.phase = 7; if (!LEVELS[L.i + 1]) { S.time = Math.max(S.time, 0); float('DO NOT DISTURB: ON', L.BED + 1, 5.6, '#7dffcf', 3, 40); Sound.fx('snapshot'); siem('pager', 'delivery failed. battery removed', 'good'); return; } Sound.fx('page'); document.body.classList.remove('sleep'); flash('#e8323c'); say('P1: NEW INCIDENT ' + LEVELS[L.i + 1].id, L.BED + .4, 6.3, 9); neo.awoken = true; siem('pager', 'P1 opened. assigned to: neo', 'bad'); }
   if (S.phase === 7 && t > S.bedT + 7) { S.phase = 8; report(); }
 }
 function report() {
@@ -628,7 +680,7 @@ function report() {
   $('r-conf').textContent = `We assess with ${conf} confidence that it was ${L.apt.name}.`;
   $('r-note').textContent = pct < 35 ? 'You caught them, but the evidence would fit on a napkin. Legal has questions.' : pct < 70 ? 'Decent timeline. Three gaps, all of them named "logging was disabled".' : 'Complete timeline. Nobody will read it, but it is beautiful.';
   const contained = Math.round(100 * S.caught / Math.max(1, L.totalFoes));
-  $('r-list').innerHTML = [['Logs collected', `${S.logs} of ${L.totalLogs}`], ['Bad ideas contained', `${S.caught} of ${L.totalFoes} (${contained}%)`], ['Detections fired', S.detections], ['Longest correlation', S.bestStreak + ' logs'], ['Capture', L.boss ? (S.bossCaged ? 'Caged, then revoked' : 'Key revoked') : S.tackle ? 'Direct tackle' : Math.round(S.height * 100) + '% up the mast'], ['SLA bonus', '+' + bonus], ['Times owned', S.deaths]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('r-list').innerHTML = [['Logs collected', `${S.logs} of ${L.totalLogs}`], ['Bad ideas contained', `${S.caught} of ${L.totalFoes} (${contained}%)`], ['Detections fired', S.detections], ['Longest correlation', S.bestStreak + ' logs'], ['Capture', L.boss ? (S.bossCaged ? 'Caged, then revoked' : 'Key revoked') : S.tackle ? 'Direct tackle' : Math.round(S.height * 100) + '% up the mast'], ['SLA bonus', '+' + bonus], ...(L.theme === 'mirc' ? [['Wrong leads', S.wrongLeads]] : []), ['Times owned', S.deaths]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
   $('r-next').textContent = personalize(L.next); const nx = LEVELS[L.i + 1]; $('nextBtn').hidden = !nx; if (nx) $('nextBtn').textContent = `Next: ${nx.id} ${nx.name}`; $('r-score').textContent = S.score.toLocaleString('en'); $('r-best').textContent = isBest ? 'New personal best' : 'Best ' + best.toLocaleString('en'); show('report'); (nx ? $('nextBtn') : $('againBtn')).focus({ preventScroll: true });
 }
 
@@ -640,7 +692,7 @@ function step(dt = DT) {
     if (S.mode === 'play') stepLifts(dt); if (S.mode === 'play') stepNeo(dt); if (boss && S.mode === 'play') stepBoss(dt); if (S.mode === 'play') { stepThings(dt); stepApt(dt); }
     for (const e of foes) if (S.mode === 'play' || e.dead) stepFoe(e, dt); foes = foes.filter(e => !e.gone); tuneMusic();
   } else if (S.mode === 'dying') { const k = dt * .38; neo.vy -= 38 * k; neo.y += neo.vy * k; if (S.t > 3.3 || S.t > .8 && press.j) { document.body.classList.remove('owned'); if (S.lives > 0) respawn(); else { S.mode = 'done'; Sound.fx('over'); $('o-score').textContent = S.score.toLocaleString('en'); $('snapBtn').textContent = S.check ? 'Restore from snapshot' : 'Restore from tape'; $('overAgain').hidden = !S.check; show('over'); } } }
-  else if (S.mode === 'pipe') { neo.vx = 0; neo.y -= dt * 2.4; if (S.t > .8) { [neo.x, neo.y] = S.warp; neo.vy = 0; S.mode = 'play'; camX = neo.x; Sound.fx('pipe'); } }
+  else if (S.mode === 'pipe') { neo.vx = 0; neo.y -= dt * 2.4; if (S.t > .8) exitPipe(S.pipe); }
   else if (S.mode === 'win') { stepWin(dt); for (const e of foes) if (e.dead) stepFoe(e, dt); }
   press.j = press.x = 0;
 }
@@ -710,6 +762,7 @@ function draw(dt, a = 1) {
   hud(); renderer.render(scene, camera);
 }
 function resize() {
+  if (themeName === 'mirc') $('client').style.setProperty('--hud', $('hud').offsetHeight + 'px');
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false); camera.aspect = w / h;
   const title = !$('title').hidden, short = h <= 520 && w > h;
   span = title ? Math.max(12, 10.7 / camera.aspect) : Math.max(14.8, 13.5 / camera.aspect);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Super Hell</title>
-<meta name="claude:search" content="A side-scrolling voxel platform game about incident response. You play Neo or Trinity, an exhausted responder who jumps on bad security ideas, collects logs as evidence, drinks coffee and captures the attacker at the end of each of five levels, finishing with a rogue AI boss. Retro pixel look, server racks in hell, a 1990s IRC client, an underground network, the cloud and production, with chiptune music. A cybersecurity parody of classic 1980s platformers.">
+<meta name="claude:search" content="A side-scrolling voxel platform game about incident response. You play Neo or Trinity, an exhausted responder who jumps on bad security ideas, collects logs as evidence, drinks coffee and tracks attackers across six levels, including a rogue AI boss and a Windows IRC investigation. Retro pixel look, server racks in hell, a 1990s IRC client, an underground network, the cloud and production, with chiptune music. A cybersecurity parody of classic 1980s platformers.">
 <meta name="description" content="Your responder has been fighting AI attacks for two months and has slept for some of it. The pager just went off.">
 <link rel="icon" type="image/png" href="favicon.png">
 <!-- Link preview. The image uses the pages.dev address so it works whichever domain is shared. -->
@@ -213,9 +213,76 @@ h2{font-size:28px;margin:0 auto 8px;color:var(--gold);font-weight:400}
   #nextBtn{grid-column:1/-1}
   #report .starts button{font-size:18px;padding:4px}
 }
+/* World 2: the IRC window sits behind the playfield. */
+#client{display:none;position:fixed;inset:0;background:#008080;color:#111;font:16px/1.25 Tahoma,Arial,sans-serif;pointer-events:none}
+.mirc #client{display:block}
+.mirc #hud{background:#003e63;padding-bottom:10px}
+.mirc #siem{background:#001c35e8}
+#client main{position:absolute;inset:var(--hud,76px) 1vw 4%;background:#c0c0c0;border:2px outset #eee;padding:3px;display:flex;flex-direction:column}
+#client header{display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,#000080,#1084d0);padding:3px;color:white;font-weight:bold;white-space:nowrap}
+#client header i{color:#000080;background:white;font:bold italic 18px/20px Arial;width:21px;text-align:center;box-shadow:inset 0 -3px #e22}
+#client header span{margin-left:auto;color:black;background:silver;border:2px outset white;font: bold 14px/16px Arial;letter-spacing:3px;padding:0 3px}
+#client nav{padding:3px 8px;word-spacing:14px;font-size:14px;white-space:nowrap;overflow:hidden}
+#channels{display:flex;gap:3px;margin-bottom:4px;border-top:2px groove white;padding-top:4px}
+#channels span{padding:2px 10px;border:2px outset white;min-width:10%;font-size:14px}
+#channels .active{background:#e6e6e6;border-style:inset;font-weight:bold;color:navy}
+#chat{flex:1;background:#fff;border:3px inset #ddd;display:flex;font:clamp(16px,1.55vw,23px)/1.25 "Courier New",monospace}
+#chat article{flex:1;padding:6px 10px;overflow:hidden}
+#chat aside{border-left:5px ridge #ddd;width:15%;background:#fafafa;padding:6px;color:#36416b;font-size:.82em}
+#chat aside b{color:navy;background:#dce8ff;display:block}
+#topic{color:#087740;font-size:.88em}
+#tip{display:block;background:#fff3a8;width:fit-content;color:#17184d;padding:2px 5px;margin:4px 0;font-weight:bold}
+#banter{color:#73639f;font-size:.85em}
+@media(max-width:1000px),(max-height:680px){
+  #client nav,#topic,#banter{display:none}
+  #chat article{padding:2px 4px}
+  #chat aside{font-size:12px}
+  #channels span{font-size:12px;padding:1px 5px}
+  #tip{margin:1px 0}
+}
+@media(max-width:700px),(max-height:520px){
+  #chat aside,#channels{display:none}
+  #client header{font-size:13px}
+  #chat{font-size:14px}
+  #client main{padding:1px}
+}
+@media(max-width:540px) and (orientation:portrait){
+  #client main{inset:var(--hud,120px) 0 0}
+  #chat{font-size:16px}
+  #channels{display:flex}
+  #channels span{font-size:11px;padding:1px 3px}
+}
+@media(max-height:680px){
+  #channels{display:none}
+  #chat article{padding:1px 4px}
+  #tip{margin:0}
+}
+@media(max-height:360px){
+  #client header{font-size:12px;line-height:14px;padding:1px}
+  #client header span,#client header i{line-height:13px;font-size:12px}
+  #chat{font-size:12px}
+}
+.mirc #toast{background:#c0c0c0;border:3px outset white;box-shadow:3px 3px #111;color:black;width:min(92%,530px);margin:auto;padding:0 0 16px;top:34%;font: bold clamp(14px,2.4vw,18px) Arial,sans-serif}
+.mirc #toast strong{background:linear-gradient(90deg,#000080,#1084d0);color:white;font:bold clamp(17px,3vw,24px) Arial,sans-serif;padding:4px;margin:2px 2px 16px}
+.mirc #toast span:before{content:"×";display:inline-block;background:#c00;color:white;font:bold 22px/24px Arial;width:24px;border-radius:50%;vertical-align:middle;margin-right:8px}
 </style>
 </head>
 <body>
+<div id="client">
+  <main>
+    <header><i>m</i><strong id="room"></strong><span>_ □ ×</span></header>
+    <nav>File View Favorites Tools Commands Window Help</nav>
+    <div id="channels"></div>
+    <div id="chat">
+      <article>
+        <div id="topic"></div>
+        <strong id="tip" aria-live="polite"></strong>
+        <div id="banter"></div>
+      </article>
+      <aside><b>@ChanServ</b>@Gh0st<br>+Gh0st<br>Gh0st_<br>acidburp<br>dialup_dan<br>packetmonk<br>trout</aside>
+    </div>
+  </main>
+</div>
 <canvas id="view" tabindex="-1" aria-label="Super Hell game view"></canvas>
 <div id="flash"></div>
 <div id="hud">

@@ -296,7 +296,7 @@ ai.agent|final reasoning: "seemed fine"`);
       } },
 
     { id: '1-5', name: 'Production', blurb: 'Friday, 16:58. Someone deployed.', theme: 'prod', desk: 'FRIDAY 16:58.\nOF COURSE.', W: 180, END: 180, CHECK: 84, POLE: 999, BED: 171, story: STORY4, boss: { from: 142, to: 155, button: 157, wake: 135 },
-      apt: { name: 'the AI' }, bed: 'BED\n(actually yours)', next: 'World 1 contained. You’re asleep, and nobody has your number.', fall: 'fell into production',
+      apt: { name: 'the AI' }, bed: 'BED\n(actually yours)', next: 'World 1 contained. Someone just sent you a private message on IRC.', fall: 'fell into production',
       signs: [[8, 'DO NOT TEST\nIN PROD', '(prod)'], [70, 'NO DEPLOYS\nON FRIDAY', 'IT IS FRIDAY'], [112, 'BLAMELESS\nCULTURE', 'IT WAS NEO'], [125, 'HUMAN IN\nTHE LOOP', 'ZZZ']],
       make({ floor, pit, roof, A, B, foe, line, arc, pipe, col, plat, lift, spot, bar }) {
         floor(0, 179); roof(6, 134); pit(20, 22); pit(32, 34); pit(62, 70); pit(101, 108); pit(142, 155, true);
@@ -309,6 +309,64 @@ ai.agent|final reasoning: "seemed fine"`);
         lift(101, 2, 3, 5, 0, 5.4); bar(105, 8, 5, 1.6); arc(101, 4.4, 8, .8);
         foe('cve', 113); foe('optimist', 116); foe('agent', 119, 9); B(111, 5, 'log', 6); A(113, 5, 'query'); line(114, 3, 5); bar(121, 5, 5, 2);
         A(126, 5, 'power'); A(128, 5, 'backup'); pipe(131, 2, { phish: true }); line(126, 7, 4);
+      } },
+
+    { id: '2-1', name: 'Wrong Channel', blurb: 'Read the chat. Follow three leads. One bad tip and you’re back at #help.', theme: 'mirc',
+      desk: 'READ THE CHAT\nPICK A LEAD', W: 192, END: 192, CHECK: 147, POLE: 172, BED: 183, trout: true,
+      apt: { name: 'xX_Gh0st_Xx', brag: 'u have no proof', excuse: 'my little brother was on the computer', reply: 'he has a very consistent typing speed' },
+      bed: 'AWAY\n(sleeping)', next: 'Case closed. You have been idle for 0 seconds.', fall: 'disconnected (connection reset by peer)', signs: [],
+      story: lines(`mIRC|connecting to irc.hell.example
+identd|no response. trying anyway
+ChanServ|welcome back, neo
+helpdesk|user reports a haunted desktop
+helpdesk|mouse moved by itself
+helpdesk|mouse is unplugged
+dcc.log|incoming file: holiday.jpg.exe
+helpdesk|user swears it was a picture
+helpdesk|user is the head of security
+ChanServ|topic changed by xX_Gh0st_Xx
+netops|found the dial-up bill
+netops|it is longer than the incident report
+NickServ|nickname already in use
+NickServ|nickname now in use twice
+dcc.log|resuming transfer at 99%
+dcc.log|estimated time remaining: 6 years
+irc.log|xX_Gh0st_Xx is now known as innocent
+irc.log|innocent is now known as xX_Gh0st_Xx
+pager|please print the chat for legal
+printer|PC LOAD LETTER`),
+      zones: [
+        { a: 0, b: 39, channel: '#help', banter: '<acidburp> it said jpeg so i ran it twice',
+          clue: 'A photo ending in .exe? Follow it.', leads: ['holiday.jpg', 'holiday.jpg.exe', 'holiday.zip'], answer: 1 },
+        { a: 48, b: 87, channel: '#warez', banter: '<packetmonk> mum get off the phone',
+          clue: 'DCC started one minute before midnight.', leads: ['00:01', '23:59', '11:59'], answer: 1 },
+        { a: 96, b: 135, channel: '#ops', banter: '* trout gives ops to anyone with an @',
+          clue: 'Follow the op. Look for the @ prefix.', leads: ['@Gh0st', '+Gh0st', 'Gh0st_'], answer: 0 },
+        { a: 144, b: 191, channel: '#backtrace', banter: '* Gh0st sets mode +panic',
+          clue: 'Grab the uplink before he quits!' },
+      ].map(z => ({ ...z, theme: 'mirc', music: 'irc' })),
+      make({ floor, fill, A, B, line, arc, foe, pipe, stairs, pit, spot, plat }) {
+        for (const [index, z] of this.zones.entries()) {
+          floor(z.a, z.b);
+          if (!z.leads) break;
+          const next = this.zones[index + 1];
+          fill(z.b + 1, next.a - 1);
+          // Shuffle once per case. A dead end sends you back to the same clues.
+          const choices = [...z.leads];
+          for (let i = choices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [choices[i], choices[j]] = [choices[j], choices[i]];
+          }
+          choices.forEach((lead, i) => {
+            const deadEnd = lead !== z.leads[z.answer];
+            pipe(z.a + 17 + i * 9, 2, { lead, deadEnd, tag: lead + '\npress down', warp: deadEnd ? [5, 2] : [next.a + 3, 8] });
+          });
+          line(z.a + 6, 3, 4); arc(z.a + 20, 5, 5, 1.5); arc(z.a + 29, 5, 5, 1.5);
+        }
+        A(9, 5, 'coffee'); B(10, 5); A(11, 5); foe('exception', 21);
+        A(55, 5, 'power'); pit(59, 61); spot(59, 3, 3, 'PING TIMEOUT'); foe('xdcc', 64);
+        A(103, 5, 'query'); plat(106, 4, 4); foe('eggdrop', 107, 5); foe('exception', 112);
+        A(151, 5, 'power'); line(150, 3, 6); foe('xdcc', 155); stairs(156);
       } },
   ];
 
