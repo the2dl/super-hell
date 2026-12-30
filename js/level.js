@@ -365,10 +365,13 @@ printer|PC LOAD LETTER`),
           });
           line(z.a + 6, 3, 4); arc(z.a + 20, 5, 5, 1.5); arc(z.a + 29, 5, 5, 1.5);
         }
-        A(9, 5, 'coffee'); B(10, 5); A(11, 5); foe('exception', 21);
+        A(9, 5, 'coffee'); B(10, 5); A(11, 5); foe('exception', 16); foe('exception', 21);
+        foe('optimist', 24); foe('eggdrop', 31);
         A(55, 5, 'power'); pit(59, 61); spot(59, 3, 3, 'PING TIMEOUT'); foe('xdcc', 64);
+        foe('eggdrop', 70); foe('exception', 72); foe('xdcc', 80);
         A(103, 5, 'query'); plat(106, 4, 4); foe('eggdrop', 107, 5); foe('exception', 112);
-        A(151, 5, 'power'); line(150, 3, 6); foe('xdcc', 155); stairs(156);
+        foe('kerb', 118); foe('xdcc', 121); foe('optimist', 127);
+        A(151, 5, 'power'); line(150, 3, 6); foe('xdcc', 155); stairs(156); foe('meeting', 165, 10);
       } },
 
     { id: '2-2', name: 'Dial-Up Disaster', theme: 'dial', music: 'irc', blurb: 'When the phone rings, get off the green platforms.',
@@ -388,15 +391,16 @@ operator|please deposit another 25 cents`),
       make({ floor, pit, link, line, arc, foe, A, B, stairs, plat }) {
         floor(0, 151);
         A(9, 5, 'coffee'); B(10, 5); A(11, 5); line(12, 3, 5);
-        pit(19, 28, true); link(20, 3, 4); link(25, 3, 4); arc(19, 5, 10, 1.4);
-        foe('exception', 37); A(36, 5, 'power'); plat(40, 4, 4); line(40, 5.5, 4);
-        pit(47, 60, true); link(47, 3, 4); link(52, 5, 4); link(57, 3, 4);
+        pit(19, 28, true); link(20, 3, 3); link(25, 4, 3); arc(19, 5, 10, 1.4);
+        foe('exception', 34); foe('exception', 37); A(36, 5, 'power'); plat(40, 4, 4); line(40, 5.5, 4); foe('cve', 43, 5); foe('meeting', 49, 8);
+        pit(47, 60, true); link(47, 3, 4); link(52, 5, 3); link(58, 3, 3);
         arc(47, 5, 13, 3); line(64, 3, 4);
-        A(72, 5, 'power'); foe('optimist', 79); A(78, 5, 'energy');
-        pit(83, 93, true); link(83, 3, 4); link(89, 4, 4); arc(83, 5, 11, 2);
-        plat(95, 4, 4); line(95, 5.5, 4); foe('eggdrop', 102);
-        pit(104, 114, true); link(104, 4, 4); link(110, 3, 4); arc(104, 6, 10, 1.6);
-        stairs(116);
+        foe('ransom', 64); A(72, 5, 'power'); foe('exception', 78); foe('optimist', 81);
+        foe('meeting', 90, 8);
+        pit(83, 93, true); link(84, 4, 3); link(90, 5, 3); arc(83, 5, 11, 2);
+        plat(95, 4, 4); line(95, 5.5, 4); foe('xdcc', 97, 5); foe('eggdrop', 102);
+        pit(104, 114, true); link(105, 4, 3); link(111, 3, 3); arc(104, 6, 10, 1.6);
+        stairs(116); foe('meeting', 123, 10);
       } },
 
     { id: '2-3', name: 'Reply All', theme: 'inbox', music: 'hold', blurb: 'Stomp envelopes to delete them. Brush past one and everyone gets a copy.',
@@ -416,16 +420,16 @@ facilities|mug located in dishwasher
 reply|which dishwasher?`),
       make({ floor, pit, A, B, foe, line, arc, pipe, stairs, plat, lift }) {
         floor(0, 155); A(9, 5, 'coffee'); line(10, 3, 4); foe('reply', 20);
-        pipe(24, 2); arc(21, 4, 8, 2); A(30, 5, 'power'); B(31, 5); foe('reply', 36);
-        plat(40, 4, 7); line(40, 5.5, 7); foe('reply', 45, 5); foe('meeting', 49, 7);
-        pit(52, 55); arc(50, 4.5, 8, 1.6); foe('reply', 62); A(65, 5, 'query');
-        A(74, 5, 'power'); line(76, 3, 6); foe('reply', 82); foe('reply', 86); pipe(88, 3);
-        pit(94, 102); lift(94, 3, 4, 5, 2, 4); arc(93, 5.5, 11, 1.7);
-        A(106, 5, 'pto'); foe('reply', 110); foe('reply', 113); foe('reply', 117); line(110, 3, 9);
-        stairs(121);
+        foe('exception', 22); pipe(24, 2, { phish: true }); arc(21, 4, 8, 2); A(30, 5, 'power'); B(31, 5); foe('reply', 34); foe('optimist', 38);
+        plat(40, 4, 7); line(40, 5.5, 7); foe('reply', 45, 5); foe('meeting', 49, 7); foe('cve', 49);
+        pit(52, 56); arc(50, 4.5, 8, 1.6); foe('reply', 61); foe('reply', 64); A(65, 5, 'query');
+        A(74, 5, 'power'); line(76, 3, 6); foe('reply', 82); foe('exec', 84); foe('reply', 86); pipe(88, 3);
+        pit(93, 103); lift(93, 3, 3, 8, 2, 4.6); arc(93, 5.5, 11, 1.7);
+        A(106, 5, 'power'); foe('auditor', 119); foe('reply', 110); foe('reply', 113); foe('reply', 117); line(110, 3, 9);
+        stairs(121); foe('meeting', 131, 10);
       } },
 
-    { id: '2-4', name: 'Windows Update', theme: 'update', music: 'subnet', limit: 75, blurb: '75 seconds to stop the reboot. The last 1% takes forever. Almost.',
+    { id: '2-4', name: 'Windows Update', theme: 'update', music: 'subnet', limit: 40, blurb: '40 seconds to stop the reboot. The last 1% takes forever. Almost.',
       desk: 'RESTART NOW\nOR NOW?', W: 176, END: 176, CHECK: 81, POLE: 155, BED: 166,
       apt: { name: 'The Forced Restart', brag: 'saving your work is optional', excuse: 'you agreed to this in 1998', reply: 'I was clicking next' },
       bed: 'SLEEP MODE', next: 'Reboot postponed. Your office assistant has offered to help.', fall: 'failed to install gravity driver',
@@ -440,17 +444,17 @@ setup|please insert disc 2 of 1
 setup|rolling back rollback
 setup|do not turn off your computer`),
       make({ floor, pit, A, B, foe, line, arc, pipe, stairs, plat, bar, spot }) {
-        floor(0, 175); A(9, 5, 'coffee'); A(12, 5, 'energy'); line(13, 3, 6); foe('exception', 21);
-        pit(25, 27); arc(23, 4, 7, 2); pipe(34, 2); foe('optimist', 41);
-        plat(45, 4, 6); line(45, 5.4, 6); bar(53, 6, 4, 1.8); A(57, 5, 'power');
-        pit(62, 72); spot(62, 3, 4, 'PATCH'); spot(68, 4, 4, 'PATCH'); arc(62, 5, 11, 2.2);
-        A(85, 5, 'power'); B(86, 5); A(87, 5, 'energy'); line(90, 3, 6); foe('cve', 98);
-        pipe(102, 3); arc(100, 5, 7, 2); bar(111, 5, 4, -1.6); foe('exception', 117);
-        pit(121, 125); arc(119, 4, 9, 2); A(130, 5, 'pto'); foe('exec', 136); line(133, 3, 6);
-        stairs(140);
+        floor(0, 175); A(9, 5, 'coffee'); A(12, 5); line(13, 3, 6); foe('exception', 19); foe('exception', 22);
+        pit(25, 27); arc(23, 4, 7, 2); pipe(34, 2, { phish: true }); foe('optimist', 41); foe('cve', 43);
+        plat(45, 4, 6); line(45, 5.4, 6); foe('exception', 49, 5); bar(53, 6, 5, 2.1); A(57, 5, 'power');
+        pit(62, 72); spot(63, 3, 3, 'PATCH'); spot(69, 5, 3, 'PATCH'); arc(62, 5, 11, 2.2);
+        foe('ransom', 76); A(85, 5, 'power'); B(86, 5); A(87, 5, 'energy'); line(90, 3, 6); foe('cve', 95); foe('exception', 98); foe('exception', 100);
+        pipe(102, 3); arc(100, 5, 7, 2); bar(111, 5, 4, -2); foe('exception', 117);
+        pit(121, 125); arc(119, 4, 9, 2); A(130, 5, 'power'); foe('exec', 136); foe('optimist', 139); line(133, 3, 6);
+        stairs(140); foe('agent', 147, 10);
       } },
 
-    { id: '2-5', name: 'End Task', theme: 'office', music: 'prod', blurb: 'AutoSave has gone rogue. Dodge the disks and hit END TASK across the bridge.',
+    { id: '2-5', name: 'End Task', theme: 'office', music: 'prod', blurb: 'Stomp AutoSave or hit it with EDR to unlock END TASK.',
       desk: 'DOCUMENT1\n(NOT RESPONDING)', W: 154, END: 154, CHECK: 91, POLE: 999, BED: 145,
       boss: { office: true, from: 115, to: 130, button: 132, wake: 108,
         taunts: ['It looks like you are trying to quit.', 'I saved over your backup!', 'Would you like help losing your work?', 'I moved your files to the Recycle Bin.', 'Undo has been disabled for your convenience.'] },
@@ -466,12 +470,12 @@ assistant|freeing space by deleting originals
 office|undo history cleared
 assistant|you are welcome`),
       make({ floor, pit, A, B, foe, line, arc, pipe, plat, bar, lift }) {
-        floor(0, 153); A(9, 5, 'coffee'); B(10, 5); line(11, 3, 5); foe('reply', 20); pipe(24, 2);
-        A(29, 5, 'power'); bar(35, 5, 4); foe('auditor', 41);
-        pit(46, 56); lift(46, 3, 4, 7, 2, 4.8); arc(45, 5.6, 13, 1.8);
-        A(61, 5, 'power'); plat(65, 4, 6); line(65, 5.5, 6); foe('reply', 69, 5);
-        foe('meeting', 74, 6); bar(79, 6, 4, -1.8); line(82, 3, 6);
-        A(96, 5, 'coffee'); A(100, 5, 'edr'); line(102, 3, 7); pit(115, 130, true);
+        floor(0, 153); A(9, 5, 'coffee'); B(10, 5); line(11, 3, 5); foe('reply', 18); foe('exception', 22); pipe(24, 2, { phish: true });
+        A(29, 5, 'power'); bar(35, 5, 5); foe('auditor', 41); foe('exception', 44);
+        pit(46, 56); lift(46, 3, 3, 8, 2, 4.8); arc(45, 5.6, 13, 1.8);
+        A(61, 5, 'power'); plat(65, 4, 6); line(65, 5.5, 6); foe('reply', 69, 5); foe('cve', 66, 5); foe('optimist', 74);
+        foe('meeting', 74, 6); bar(78, 7, 5, -2); pit(82, 85); arc(81, 4, 7, 2);
+        A(96, 5, 'coffee'); A(100, 5, 'edr'); line(102, 3, 7); foe('exception', 105); foe('reply', 108); pit(115, 130, true);
       } },
   ];
 

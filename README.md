@@ -15,9 +15,9 @@ World 1 takes you from **Day 61** through **Red Team**, **The Subnet**, and **Th
 | Level | What to watch for |
 | --- | --- |
 | 2-2 · Dial-Up Disaster | Green platforms turn orange when the phone rings. Reach solid ground before the connection drops. |
-| 2-3 · Reply All | Stomp envelopes to delete them. A side collision spawns two copies. |
-| 2-4 · Windows Update | Reach the uplink in 75 seconds. The progress bar hangs at 99%, but the clock keeps ticking. |
-| 2-5 · End Task | Dodge AutoSave’s flying disks and hit End Task across the bridge. Contain AutoSave first for extra points. |
+| 2-3 · Reply All | Stomp envelopes to delete them. A side collision sends two copies out and then back at you. |
+| 2-4 · Windows Update | Reach the uplink in 40 seconds. The progress bar hangs at 99%, but the clock keeps ticking. |
+| 2-5 · End Task | Land three stomps or six EDR hits on AutoSave to unlock End Task. Cross the bridge and press the switch. |
 
 ## Controls
 
