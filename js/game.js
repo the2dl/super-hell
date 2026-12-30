@@ -751,10 +751,14 @@ function stepThings(dt) {
   }
   shots = shots.filter(s => s.t > 0);
 }
+function targetName() {
+  const { name, alias } = L.apt;
+  return alias ? name + ' — ' + alias : name;
+}
 function stepApt(dt) {
   if (apt.state !== 'free') return; apt.t += dt; apt.y = 6.6 + Math.sin(apt.t * (.9 + L.i * .3)) * 3.2; apt.g.position.y = apt.y; apt.m.rotation.y = -.35 + Math.sin(apt.t * 2) * .2;
   const d = L.POLE - neo.x; apt.b.visible = d < 16 && d > -5; if (d > 18 || d < 2.5) return;
-  if (!apt.said) { apt.said = 1; siem('threat.intel', `${L.apt.name} on the uplink. jump on it from as high as you can`, 'bad'); }
+  if (!apt.said) { apt.said = 1; siem('threat.intel', `${targetName()} on the uplink. jump on it from as high as you can`, 'bad'); }
   apt.cd -= dt; if (apt.cd < 0) { apt.cd = L.apt.cd || 2.3; const m = Art.mesh('mail', 2, .08); add(m, 0, 0); shots.push({ m, x: L.POLE, y: apt.y + 1, vx: -5.2, vy: 3, w: .4, h: .35, t: 4 }); Sound.fx('mail'); }
 }
 
@@ -763,7 +767,7 @@ function grab() {
   S.mode = 'win'; S.t = 0; S.phase = 0; const h = clamp((neo.y - 2) / 9, 0, 1); S.height = h; S.tackle = Math.abs(neo.y - apt.y) < 2;
   const p = Math.max(500, Math.round(h * 10) * 500) + (S.tackle ? 3000 : 0); points(p, L.POLE - 1, neo.y + 2.4, S.tackle ? 'DIRECT TACKLE!' : 'GOT THE CABLE!');
   neo.vx = neo.vy = 0; neo.x = L.POLE - .1; apt.state = 'caught'; apt.b.visible = false; S.slide = neo.y; S.aptFrom = apt.y; Sound.music(null); Sound.fx('slide');
-  for (const s of shots) worldG.remove(s.m); shots = []; flash('#ffd23f'); siem('ir.neo', 'hands on ' + L.apt.name, 'good'); neo.inv = neo.pto = neo.wired = neo.query = 0;
+  for (const s of shots) worldG.remove(s.m); shots = []; flash('#ffd23f'); siem('ir.neo', 'hands on ' + targetName(), 'good'); neo.inv = neo.pto = neo.wired = neo.query = 0;
 }
 const say = (t, x, y, life = 2.4) => { const s = label(t, { bg: '#fff6ea', size: 27, tail: 1, wrap: 24 }); add(s, x, y, 2); floats.push({ s, t: life, life, still: 1 }); };
 function stepWin(dt) {
@@ -780,7 +784,9 @@ function stepWin(dt) {
   else if (t < 1.1) { const k = t / 1.1; neo.y = S.slide + (3 - S.slide) * k; apt.y = S.aptFrom + (3.4 - S.aptFrom) * k; apt.g.position.y = apt.y; apt.m.rotation.y += dt * 14; }
   if (!final) once(0, 1.1, () => { neo.x = P - 1.6; neo.y = 2; apt.m.rotation.y = -.3; apt.g.position.set(P + 2.6, 2, .2); const c = new THREE.Group(); for (const z of [-.75, .75]) add(Art.mesh('cage', 2, .15), 0, 0, z, c); apt.cage = add(c, P + 2.6, 13, .2); });
   if (!final) { if (apt.cage && t < 1.6) apt.cage.position.y = 2 + 11 * Math.max(0, 1 - ((t - 1.1) / .45) ** 2);
-  once(1, 1.56, () => { apt.cage.position.y = 2; Sound.fx('clang'); flash('#fff6ea'); S.shake = calm ? 0 : .5; burst(P + 2.6, 3, PARTY, 50, 13, .22); float(L.apt.name + ' CAPTURED', P + 1, 7.4, '#ffd23f', 3.4, 54); siem('ir.neo', `${L.apt.name} contained. dwell time: ${61 + L.i} days`, 'good'); });
+  once(1, 1.56, () => { apt.cage.position.y = 2; Sound.fx('clang'); flash('#fff6ea'); S.shake = calm ? 0 : .5; burst(P + 2.6, 3, PARTY, 50, 13, .22);
+    const banner = L.apt.name + ' CAPTURED' + (L.apt.alias ? '\n' + L.apt.alias : '');
+    float(banner, P + 1, 7.4, '#ffd23f', 3.4, L.apt.alias ? 42 : 54); siem('ir.neo', `${targetName()} contained. dwell time: ${61 + L.i} days`, 'good'); });
   once(2, 1.95, () => Sound.fx('win'));
   once(3, 2.5, () => say(L.apt.excuse, P + 2.6, 4.9)); }
   if (t > 3.4 && neo.x < L.BED - .9 && S.phase >= 4) { neo.vx = 3.6; neo.x += neo.vx * dt; neo.dir = 1; if (S.phase === 4 && neo.x > P + 5.4) { S.phase = 5; say(L.boss?.office ? 'save yourself' : final ? 'no more agents' : L.apt.reply, neo.x + 1, 4.1, 1.8); } S.bedT = t; } else if (S.phase >= 4) neo.vx = 0;
@@ -794,7 +800,7 @@ function report() {
   const pct = Math.round(S.logs / L.totalLogs * 100), conf = pct < 35 ? 'LOW' : pct < 70 ? 'MODERATE' : 'HIGH', bonus = Math.ceil(S.time) * 20; S.score += bonus; S.mode = 'done'; hud();
   const isBest = S.score > best; if (isBest) { best = S.score; try { localStorage.setItem('superhell.best', best); } catch {} }
   $('caseId').textContent = 'P1 / ' + L.id + ' / ' + L.name;
-  $('r-conf').textContent = `We assess with ${conf} confidence that it was ${L.apt.name}.`;
+  $('r-conf').textContent = `We assess with ${conf} confidence that it was ${targetName()}.`;
   $('r-note').textContent = pct < 35 ? 'You caught them, but the evidence would fit on a napkin. Legal has questions.' : pct < 70 ? 'Decent timeline. Three gaps, all of them named "logging was disabled".' : 'Complete timeline. Nobody will read it, but it is beautiful.';
   const contained = Math.round(100 * S.caught / Math.max(1, L.totalFoes));
   $('r-list').innerHTML = [['Logs collected', `${S.logs} of ${L.totalLogs}`], ['Bad ideas contained', `${S.caught} of ${L.totalFoes} (${contained}%)`], ['Detections fired', S.detections], ['Longest correlation', S.bestStreak + ' logs'], ['Capture', L.boss?.office ? (S.bossCaged ? 'Caged, then closed' : 'Task ended') : L.boss ? (S.bossCaged ? 'Caged, then revoked' : 'Key revoked') : S.tackle ? 'Direct tackle' : Math.round(S.height * 100) + '% up the mast'], ['SLA bonus', '+' + bonus], ...(L.theme === 'inbox' ? [['Copies sent', S.replies]] : []), ...(L.theme === 'mirc' ? [['Wrong leads', S.wrongLeads]] : []), ['Times owned', S.deaths]].map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');

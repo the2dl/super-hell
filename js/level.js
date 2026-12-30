@@ -315,7 +315,7 @@ ai.agent|final reasoning: "seemed fine"`);
 
     { id: '2-1', name: 'Wrong Channel', blurb: 'Read the chat. Follow three leads. One bad tip and you’re back at #help.', theme: 'mirc',
       desk: 'READ THE CHAT\nPICK A LEAD', W: 192, END: 192, CHECK: 147, POLE: 172, BED: 183, trout: true,
-      apt: { name: 'xX_Gh0st_Xx', brag: 'u have no proof', excuse: 'my little brother was on the computer', reply: 'he has a very consistent typing speed' },
+      apt: { name: 'APT 2-1', alias: 'xX_Gh0st_Xx', brag: 'u have no proof', excuse: 'my little brother was on the computer', reply: 'he has a very consistent typing speed' },
       bed: 'AWAY\n(sleeping)', next: 'Trace complete. Someone just picked up the phone.', fall: 'disconnected (connection reset by peer)', signs: [],
       story: lines(`mIRC|connecting to irc.hell.example
 identd|no response. trying anyway
@@ -376,7 +376,7 @@ printer|PC LOAD LETTER`),
 
     { id: '2-2', name: 'Dial-Up Disaster', theme: 'dial', music: 'irc', blurb: 'When the phone rings, get off the green platforms.',
       desk: 'ONE PHONE LINE.\nSIX ROOMMATES.', W: 152, END: 152, CHECK: 68, POLE: 131, BED: 142,
-      apt: { name: 'The Line Tap', brag: 'can you hear me now?', excuse: 'I only needed the phone for a minute', reply: 'that was three hours ago' },
+      apt: { name: 'APT 2-2', alias: 'The Line Tap', brag: 'can you hear me now?', excuse: 'I only needed the phone for a minute', reply: 'that was three hours ago' },
       bed: 'ON HOLD', next: 'Connection restored. You have 4,096 unread messages.', fall: 'lost carrier while somebody ordered pizza',
       signs: [], story: lines(`modem|ATDT 555-0199
 modem|CONNECT 56000
@@ -405,7 +405,7 @@ operator|please deposit another 25 cents`),
 
     { id: '2-3', name: 'Reply All', theme: 'inbox', music: 'hold', blurb: 'Stomp envelopes to delete them. Brush past one and everyone gets a copy.',
       desk: 'RE: RE: RE:\nPLEASE REMOVE ME', W: 156, END: 156, CHECK: 70, POLE: 136, BED: 147,
-      apt: { name: 'The List Owner', brag: 'adding the whole company for visibility', excuse: 'I thought it was BCC', reply: 'so did all 8,000 of us' },
+      apt: { name: 'APT 2-3', alias: 'The List Owner', brag: 'adding the whole company for visibility', excuse: 'I thought it was BCC', reply: 'so did all 8,000 of us' },
       bed: 'INBOX ZERO', next: 'Thread muted. One message got through. A mandatory update.', fall: 'moved to Deleted Items',
       signs: [], story: lines(`mail|subject: missing blue mug
 mail|to: all employees
@@ -431,7 +431,7 @@ reply|which dishwasher?`),
 
     { id: '2-4', name: 'Windows Update', theme: 'update', music: 'subnet', limit: 40, blurb: '40 seconds to stop the reboot. The last 1% takes forever. Almost.',
       desk: 'RESTART NOW\nOR NOW?', W: 176, END: 176, CHECK: 81, POLE: 155, BED: 166,
-      apt: { name: 'The Forced Restart', brag: 'saving your work is optional', excuse: 'you agreed to this in 1998', reply: 'I was clicking next' },
+      apt: { name: 'APT 2-4', alias: 'The Forced Restart', brag: 'saving your work is optional', excuse: 'you agreed to this in 1998', reply: 'I was clicking next' },
       bed: 'SLEEP MODE', next: 'Reboot postponed. Your office assistant has offered to help.', fall: 'failed to install gravity driver',
       signs: [], story: lines(`setup|checking for updates
 setup|installed a newer update checker

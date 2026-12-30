@@ -43,3 +43,12 @@ test('the final bridge leads to the End Task button on solid ground', () => {
   for (let x = l.boss.from; x <= l.boss.to; x++) assert.equal(l.solid[x][1], null);
   assert.ok(l.solid[l.boss.button][1]);
 });
+
+test('uplink captures use the level ID and World 2 keeps its aliases', () => {
+  for (const l of Level.LEVELS) {
+    if (!l.boss) assert.equal(l.apt.name, 'APT ' + l.id);
+  }
+  assert.deepEqual(Array.from(Level.LEVELS.slice(5, 9), l => l.apt.alias),
+    ['xX_Gh0st_Xx', 'The Line Tap', 'The List Owner', 'The Forced Restart']);
+  assert.equal(Level.build(9).apt.name, 'AutoSave');
+});
