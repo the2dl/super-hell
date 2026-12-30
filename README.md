@@ -44,10 +44,14 @@ Open [127.0.0.1:8341](http://127.0.0.1:8341/). The game works offline with fallb
 | [js/audio.js](js/audio.js) | Original music and sound effects synthesized with Web Audio |
 | [js/game.js](js/game.js) | Movement, collisions, power-ups, camera, and boss encounters |
 
-The bundled [Three.js r159](https://github.com/mrdoob/three.js/tree/r159) renderer is covered by its [MIT license](vendor/three.LICENSE).
-
 ## Deployment
 
 Run `./deploy.sh --dry-run` to check the packaged script paths locally. The script hashes JavaScript filenames to keep cached copies in sync with the HTML.
 
 Running `./deploy.sh` without the flag publishes to the production Cloudflare Pages project for [fyi.sh](https://fyi.sh/). It requires Wrangler and access to that project.
+
+## License
+
+Super Hell is licensed under the [Apache License 2.0](LICENSE).
+
+The bundled [Three.js r159](https://github.com/mrdoob/three.js/tree/r159) renderer is covered by its [MIT license](vendor/three.LICENSE).
